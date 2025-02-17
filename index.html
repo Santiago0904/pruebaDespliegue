@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+    <div id="optionsMenu">
+        <h1 id="optionsMenu-title">TYPE WORDS</h1>
+        <h2 id="optionsMenu-text">Seleccione el numero de jugadores</h2>
+            <div id="optionsMenuButtons">
+            <button id="optionsMenu-opt1">1 Jugador</button>
+            <button id="optionsMenu-opt2">2 Jugadores</button>
+            <button id="optionsMenu-opt3">3 Jugadores</button>
+            <button id="optionsMenu-opt4">4 Jugadores</button>
+            </div>
+    </div>
+    
+        <button id="Exit">⬅</button>
+       
+    <div id="playersNames">
+       
+             <h1>TYPE WORDS</h1>
+        
+   
+        <div>
+    
+            <input type="text" placeholder="   Nombre del Jugador 1" id="name1">
+
+
+            <input type="text" placeholder="   Nombre del Jugador 2" id="name2">
+
+                
+        <input type="text" placeholder="   Nombre del Jugador 3" id="name3">
+    
+            <input type="text"  placeholder="   Nombre del Jugador 4" id="name4">
+
+
+            <button id="btnJugar">Jugar</button>
+            
+            
+        </div> 
+
+        
+    </div>
+    <div class="game" id="game">
+    <div class="container">
+        <div class="letra" id="letra">
+            <h2 class="letter" id="letter"></h2>
+        </div>
+        <div class="clock">
+            <div class="hand" id="hand"></div>
+            <div class="player top">⬆</div>
+            <div class="player right">➡</div>
+            <div class="player bottom">⬇</div>
+            <div class="player left">⬅</div>
+        </div>
+        <div class="players top1"><img src="./assets/img/persona-amarillo.png" id="player1"></div>
+        <div class="players right2"><img src="./assets/img/persona-azul.png" id="player2"></div>
+        <div class="players bottom3"><img src="./assets/img/persona-rojo.png" id="player3"></div>
+        <div class="players left4"><img src="./assets/img/persona-verde.png" id="player4"></div>
+    </div>
+
+    <div class="input-container">
+        <input type="text" id="word-input" placeholder="Ingresa una palabra">
+        <div class="buttons">
+            <button id="accept-btn">Aceptar</button>
+            <button id="restart-btn">Jugar de nuevo</button>
+        </div>
+    </div>
+
+    <div class="words-container">
+        <div class="words-box1" id="words-box1">
+            <h3 id="nmPlayer1">.</h3>
+            <div class="word-list" id="words-player1">
+
+            </div>
+            <h3 >Cantidad de palabras: <span id="numberOfWords1"></span></h3>
+        </div>
+        <div class="words-box2" id="words-box2">
+            <h3 id="nmPlayer2">.</h3>
+            <div class="word-list" id="words-player2"></div>
+            <h3 >Cantidad de palabras: <span id="numberOfWords2"></span></h3>
+
+
+        </div>
+        <div class="words-box3" id="words-box3">
+            <h3 id="nmPlayer3">.</h3>
+            <div class="word-list" id="words-player3"></div>
+            <h3 >Cantidad de palabras: <span id="numberOfWords3"></span></h3>
+
+
+        </div>
+        <div class="words-box4" id="words-box4">
+            <h3 id="nmPlayer4">.</h3>
+            <div class="word-list" id="words-player4"></div>
+            <h3 >Cantidad de palabras: <span id="numberOfWords4"></span></h3>
+
+
+        </div>
+    </div>
+</div>
+
+
+
+
+
+    <script src="SeleccionJugadores.js"   type="module"></script>
+    <script src="Juego.js"type="module" > </script>
+    <script src="NombreJugadores.js" type="module"></script>
+    <script src="letras.js" type="module"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
+</body>
+</html> 
