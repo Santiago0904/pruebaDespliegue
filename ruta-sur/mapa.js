@@ -1,5 +1,5 @@
 // Dibujos del mapa: el viaje completo (canvas) y el croquis de la manzana (SVG).
-import { E, faltan, est } from './datos.js?v=3';
+import { E, faltan, est } from './datos.js?v=4';
 const ML = 110574, MG = 110970, LA0 = 4.52, LO0 = -75.7;
 const X = lo => (lo - LO0) * MG, Y = la => -(la - LA0) * ML;
 const color = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();

@@ -142,6 +142,7 @@ main{padding-bottom:calc(var(--pie) + var(--abajo) + 24px)}
 .mapa .flota{position:absolute;inset:auto 12px 12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .mapa .btn{min-height:44px;padding:6px 15px 6px 12px;border-radius:22px;background:var(--flota);box-shadow:var(--sombra);font-size:16px;pointer-events:auto}.mapa .btn svg{width:21px;height:21px;color:var(--ruta)}#bSimular{margin-left:auto}
 .resumen{display:grid;gap:12px;padding:16px 16px 14px}
+section:not(.conruta)>.fijo-izq{max-width:680px;margin-inline:auto}
 .resumen .datos{color:var(--suave);font-size:16px;margin-top:4px}
 .previene{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 14px 8px 10px;border-radius:var(--r2);background:var(--previene);line-height:1.25;transition:transform var(--rapido)}.previene:active{transform:scale(.985)}.previene>span:nth-child(2){flex:1}.previene b{font:600 17px/1.2 var(--titulo);display:block}.previene svg{width:18px;height:18px}
 

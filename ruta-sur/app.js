@@ -1,11 +1,11 @@
 // Pantallas y toques. Los datos y las reglas están en datos.js; aquí solo se dibuja y se responde.
-import { icono } from './iconos.js?v=3';
-import { mapaViaje, croquis } from './mapa.js?v=3';
+import { icono } from './iconos.js?v=4';
+import { mapaViaje, croquis } from './mapa.js?v=4';
 import {
   E, LS, FUERA, CAMARA, PAGINA, MOTIVOS, OTRAVEZ, PORLEER, NADA, est, paquetes, faltan, abierto, elegir, porLlevar, buscarParada, todos, otroViaje, irAViaje,
   cargarMapa, marcar, guardarMaleta, noCabe, deshacer, gruposDuda, opciones, aproximado, paradaDe, ubicar, dejarAhi, repasar, cerrarViaje,
   calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, unirZona, conectar,
-} from './datos.js?v=3';
+} from './datos.js?v=4';
 const { Guia, Plan, Fotos } = window;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

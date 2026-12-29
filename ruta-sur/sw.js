@@ -1,6 +1,6 @@
 // Deja la guía disponible aunque se vaya la señal.
 // La página se pide primero a la red; sus archivos llevan el número de versión y salen de la copia, así nunca se mezclan dos versiones.
-const V = 3, C = 'ruta-sur-' + V, con = f => /\.(js|css|json)$/.test(f) ? f + '?v=' + V : f;
+const V = 4, C = 'ruta-sur-' + V, con = f => /\.(js|css|json)$/.test(f) ? f + '?v=' + V : f;
 const F = ['./', 'index.html', 'estilo.css', 'app.js', 'datos.js', 'mapa.js', 'iconos.js', 'guia.js', 'plan.js', 'fotos.js', 'buscador.js', 'direcciones.json', 'red.json', 'icono.svg',
   ...['barlow-500', 'barlow-600', 'barlow-semi-600', 'barlow-semi-700', 'barlow-cond-700'].map(f => 'fuentes/' + f + '.woff2')].map(con);
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
