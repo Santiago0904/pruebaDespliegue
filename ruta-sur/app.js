@@ -1,11 +1,11 @@
 // Pantallas y toques. Los datos y las reglas están en datos.js; aquí solo se dibuja y se responde.
-import { icono } from './iconos.js?v=4';
-import { mapaViaje, croquis } from './mapa.js?v=4';
+import { icono } from './iconos.js?v=5';
+import { mapaViaje, croquis } from './mapa.js?v=5';
 import {
   E, LS, FUERA, CAMARA, PAGINA, MOTIVOS, OTRAVEZ, PORLEER, NADA, est, paquetes, faltan, abierto, elegir, porLlevar, buscarParada, todos, otroViaje, irAViaje,
   cargarMapa, marcar, guardarMaleta, noCabe, deshacer, gruposDuda, opciones, aproximado, paradaDe, ubicar, dejarAhi, repasar, cerrarViaje,
   calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, unirZona, conectar,
-} from './datos.js?v=4';
+} from './datos.js?v=5';
 const { Guia, Plan, Fotos } = window;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,8 +109,16 @@ function avisoDudas() {
   return `<button class="previene" data-a="dudas"><span class="rombo"><span>?</span></span><span><b>${n === 1 ? '1 dirección dudosa' : n + ' direcciones dudosas'}</b>${f ? (f === n ? (n === 1 ? 'No está' : 'No están') : f === 1 ? '1 no está' : f + ' no están') + ' en ningún viaje todavía' : 'Revísalas antes de salir'}</span>${icono('entra')}</button>`;
 }
 function pintarMapa(v, animar) { // la ruta se traza cuando cambias de viaje; si no, solo se actualiza
-  if (!E.red) return; $('#mapaC').classList.remove('carga'); if (!mapa) mapa = mapaViaje($('#mapaV')); const nuevo = mapaDe !== v.n; mapaDe = v.n;
+  if (!E.red) return; $('#mapaC').classList.remove('carga'); if (!mapa) mapa = mapaViaje($('#mapaV'), { alCambiar: zoomMapa, alTocar: tocarMapa }); const nuevo = mapaDe !== v.n; mapaDe = v.n;
   const pinta = () => mapa.pintar(v, animar ?? nuevo); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => mapa.pintar(elegir(), false)); pinta();
+}
+function zoomMapa({ suelto, tope }) { // qué botones sirven según el acercamiento
+  $('#mapaC').classList.toggle('suelto', suelto); if (!suelto && document.activeElement === $('#bTodo')) $('#bAcerca').focus({ preventScroll: true });
+  $('#bTodo').hidden = !suelto; $('#bAleja').setAttribute('aria-disabled', !suelto); $('#bAcerca').setAttribute('aria-disabled', tope);
+}
+function tocarMapa(id) {
+  const p = buscarParada(id); if (p && !faltan(p).length && !verHechas) { verHechas = true; pintarRuta(); } if (abierta !== id) abrirParada(id);
+  $('#p-' + CSS.escape(id))?.scrollIntoView({ block: 'start', behavior: quieto.matches ? 'auto' : 'smooth' });
 }
 function abrirParada(id) { // se abre y se cierra en su sitio
   const n = $('#p-' + CSS.escape(id)); if (!n) return; const ya = n.classList.contains('abierta');
@@ -292,6 +300,7 @@ const HAZ = {
     if (b.dataset.v !== 'si' && !b.dataset.id && faltanM.length && faltanM.length < l.length) return abrirHoja(`${cabezaHoja(faltanM.length === 1 ? 'Te falta 1 paquete por marcar' : 'Te faltan ' + faltanM.length + ' por marcar')}<p class="digs num" style="font-size:26px;gap:4px 16px">${faltanM.map(x => `<span>${dig(x.k.u)}</span>`).join('')}</p>${boton('guiar', 'Los llevo todos, empezar', { ic: 'navega', cl: 'primario', v: 'si' })}${boton('empacar', 'Seguir empacando', { cl: 'lleno' })}`);
     if (hoja.open) cerrarHoja(); Guia.despertar(); abrirGuia(false, b.dataset.id); // el iPhone solo deja hablar si empieza con un toque
   },
+  acercar: () => mapa && mapa.acercar(2.2), alejar: () => mapa && mapa.acercar(1 / 2.2), vertodo: () => mapa && mapa.todo(),
   simular: () => { Guia.despertar(); abrirGuia(true); },
   abrir: b => abrirParada(b.dataset.id), verhechas: () => { verHechas = !verHechas; pintarRuta(); },
   paq: b => marcar([b.dataset.id], est(b.dataset.id) ? null : 'ok'),
@@ -320,7 +329,6 @@ const HAZ = {
 };
 const presionar = b => $$('button', b.parentElement).forEach(x => x.setAttribute('aria-pressed', x === b));
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && HAZ[b.dataset.a]) HAZ[b.dataset.a](b); else if (ev.target === hoja) finHoja(); });
-$('#mapaV').addEventListener('click', ev => { const r = ev.currentTarget.getBoundingClientRect(), id = mapa && mapa.toque(ev.clientX - r.left, ev.clientY - r.top); if (!id) return; const p = buscarParada(id); if (p && !faltan(p).length && !verHechas) { verHechas = true; pintarRuta(); } if (abierta !== id) abrirParada(id); $('#p-' + CSS.escape(id))?.scrollIntoView({ block: 'start', behavior: quieto.matches ? 'auto' : 'smooth' }); });
 let espera = 0;
 document.addEventListener('input', e => {
   if (e.target.id === 'q4') pintarPaquetes();
@@ -336,7 +344,7 @@ let relojT = 0, anchoV = innerWidth; addEventListener('resize', () => { if (inne
 setInterval(() => { if (!document.hidden && tab === 'ruta') calcular(); }, 6e4);
 
 /* ---------- arranque ---------- */
-$('#bAjustes').innerHTML = icono('ajustes'); $('#bSimular').innerHTML = icono('juega') + '<span>Simular</span>'; $('#bDia').innerHTML = icono('reloj') + '<span id="sale"></span>';
+$('#bAjustes').innerHTML = icono('ajustes'); $('#bAcerca').innerHTML = icono('mas'); $('#bAleja').innerHTML = icono('menos'); $('#bTodo').innerHTML = icono('encuadra') + '<span>Ver todo</span>'; $('#bSimular').innerHTML = icono('juega') + '<span>Simular</span>'; $('#bDia').innerHTML = icono('reloj') + '<span id="sale"></span>';
 [['#tRuta', 'ruta', 'Ruta'], ['#tPaq', 'paquete', 'Paquetes'], ['#tDir', 'lupa', 'Direcciones']].forEach(([s, i, t]) => { $(s).innerHTML = icono(i) + `<span>${t}</span>`; });
 E.cambio = pintar; E.avisar = avisar; E.horas = ponerHoras; pintar();
 cargarMapa().then(() => { aplicarZona(); if (tab === 'ruta') pintarRuta(); }).catch(() => { $('#mapaC').classList.remove('carga'); avisar('No pude abrir el mapa. Revisa la señal y vuelve a abrir la página.'); });

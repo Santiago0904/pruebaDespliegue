@@ -170,7 +170,7 @@
     const ic = op.icono || (() => ''), ctl = (g, i, t, mas = '') => `<button class="g-ctl" data-g="${g}" ${mas}>${ic(i)}<span>${t}</span></button>`, btn = (g, t, cl = '', i = '', mas = '') => `<button class="btn ${cl}" data-g="${g}" ${mas}>${i ? ic(i) : ''}<span>${t}</span></button>`;
     G.innerHTML = `<div class="g-mapa"><canvas></canvas><div class="g-top"><div class="g-f"></div><div><b class="g-d"></b><span class="g-t"></span></div></div><div class="g-luego" hidden></div>
 ${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulación"><button data-g="pausa">Pausa</button><button data-g="vel" data-v="1">1×</button><button data-g="vel" data-v="4">4×</button><button data-g="vel" data-v="10">10×</button><button data-g="salta" aria-label="Saltar al próximo giro">Saltar</button></div>' : ''}${ctl('salir', 'x', 'Salir').replace('g-ctl', 'g-ctl g-salir')}
-<div class="g-lado">${ctl('todo', 'mapa', 'Mapa', 'aria-pressed="false"')}${ctl('voz', 'voz', 'Voz', 'aria-pressed="true"')}${ctl('repite', 'repite', 'Repetir')}${ctl('bolsillo', 'bolsillo', 'Bolsillo')}</div><div class="g-gps" role="status" hidden></div></div><div class="g-bajo"></div>
+<div class="g-lado">${ctl('todo', 'mapa', 'Mapa', 'aria-pressed="false"')}${ctl('voz', 'voz', 'Voz', 'aria-pressed="true"')}${ctl('repite', 'repite', 'Repetir')}${ctl('bolsillo', 'bolsillo', 'Bolsillo')}</div><div class="zoom" role="group" aria-label="Zoom del mapa"><button data-g="alejar" aria-label="Alejar el mapa">${ic('menos')}</button><button data-g="acercar" aria-label="Acercar el mapa">${ic('mas')}</button></div>${btn('centrar', 'Centrar', 'primario g-centra', 'mira', 'hidden')}<div class="g-gps" role="status" hidden></div></div><div class="g-bajo"></div>
 <div class="g-negro" hidden><p class="g-nt"></p><p>Modo bolsillo: la voz sigue y la pantalla no responde a roces.</p><p>Dos toques: repetir la instrucción.</p><div class="g-riel"><i>${ic('entra')}</i><span>Desliza para salir</span></div></div>`;
     document.body.appendChild(G); const antes = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     const $ = s => G.querySelector(s), cv = $('canvas'), cx = cv.getContext('2d'), red = op.red;
@@ -193,7 +193,7 @@ ${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulaci
     function siguiente(primera) {
       let j = primero ? P.findIndex(p => p.id === primero && p.lat && faltan(p).length) : -1; primero = null; for (let k = 0; j < 0 && k < P.length; k++) if (P[k].lat && faltan(P[k]).length) j = k;
       if (j < 0) return terminar();
-      i = j; motivo = false; calcular(primera ? null : (pos && pos.br)); fase = 'ruta';
+      i = j; motivo = false; centrar(); calcular(primera ? null : (pos && pos.br)); fase = 'ruta';
       tSale = Date.now(); tPlan = cam ? cam.t : 0; aviso2 = ''; if (op.plan) op.plan.preparar(op.plan.pares(resto(), P[i]), () => viva).then(pintarHora);
       const p = P[i]; di((primera ? 'Empezamos. ' : 'Listo. ') + 'Vamos a la parada ' + p.o + deTantas() + ': ' + hablado(p.nom) + (p.tipo === 'conjunto' && p.dir ? ', en la ' + hablado(p.dir) : '') + '.' + tuNota(p) + ' ' + arranque(primera), true); mudo = performance.now() + 1500; salida = op.sim ? performance.now() + (voz && S && factor === 1 ? 13500 : 900) : 0; pintarBajo();
     }
@@ -228,7 +228,7 @@ ${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulaci
       if (cam && !op.sim) { const q = proyectar(cam, pos.lat, pos.lng, 0, 60); d = dObj = q.d; }
     }
     function llegar() {
-      if (fase !== 'ruta') return; fase = 'llegada'; motivo = false; v = 0; recorrido += cam ? cam.m : 0;
+      if (fase !== 'ruta') return; fase = 'llegada'; centrar(); motivo = false; v = 0; recorrido += cam ? cam.m : 0;
       if (i < 0) { di('Llegaste. Ahora empaca el viaje ' + op.sig() + '. Desliza o mira la pantalla para ver la lista.', true); pintarBajo(); return; }
       tLlega = Date.now(); sugerida = null; if (!op.sim && op.plan && tSale) op.plan.llegada((tLlega - tSale) / 1000, tPlan);
       const p = P[i], f = faltan(p), u = cam && cam.giros[cam.giros.length - 1], l = u && u.lado ? u.lado.replace('a la', 'a tu') : ''; llegadas++;
@@ -342,37 +342,51 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
     const despierta = async () => { try { if (viva && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch { if (!op.sim && viva) aviso('Para que la pantalla no se apague: quita el modo de bajo consumo y pon Bloqueo automático en Nunca.'); } }; despierta(); document.addEventListener('visibilitychange', despierta);
 
     /* ---- mapa ---- */
-    const anclas = []; red.vias.forEach(w => { if (!w.n) return; let L = 0, sig = 40; for (let k = 1; k < w.p.length; k++) { const a = w.p[k - 1], b = w.p[k], m = metros(red.LA[a], red.LO[a], red.LA[b], red.LO[b]); if (L + m / 2 >= sig && m > 14) { anclas.push({ n: w.n, t: w.t, la: (red.LA[a] + red.LA[b]) / 2, lo: (red.LO[a] + red.LO[b]) / 2, br: rumbo(red.LA[a], red.LO[a], red.LA[b], red.LO[b]) }); sig = L + m + 140; } L += m; } });
-    const cajas = red.vias.map(w => { let y0 = 90, y1 = -90, x0 = 180, x1 = -180; for (const k of w.p) { y0 = Math.min(y0, red.LA[k]); y1 = Math.max(y1, red.LA[k]); x0 = Math.min(x0, red.LO[k]); x1 = Math.max(x1, red.LO[k]); } return [y0, y1, x0, x1]; });
-    let cerca = { la: 0, lo: 0, r: 0, v: [], m: [], a: [] };
-    function alrededor(la, lo, r) { if (metros(cerca.la, cerca.lo, la, lo) < 60 && cerca.r >= r) return cerca; const q = r + 90, dy = q / ML, dx = q / MG; cerca = { la, lo, r, v: red.vias.filter((w, k) => cajas[k][0] < la + dy && cajas[k][1] > la - dy && cajas[k][2] < lo + dx && cajas[k][3] > lo - dx).sort((a, b) => b.t - a.t), m: op.B && r < 420 ? op.B.alrededor(la, lo, q) : [], a: anclas.filter(z => Math.abs(z.la - la) < dy && Math.abs(z.lo - lo) < dx) }; return cerca; }
-    const ANCHO = [13, 10, 7.5, 4.5];
-    function dibujar() {
+    const PL = raiz.Plano, plano = PL.crear(red, op.B), lam = plano.lamina(), LEJOS = .03, CERCA = 6; let barrios = null;
+    let tapan = [], tTapan = 0; const tapado = () => { // los nombres no se ponen debajo de la señal ni de los botones
+      const t = performance.now(); if (t - tTapan < 400) return tapan; tTapan = t; const o = cv.getBoundingClientRect(); return tapan = [...G.querySelectorAll('.g-top,.g-luego:not([hidden]),.g-ctl,.zoom,.g-centra,.g-sim')].map(n => n.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - o.left + r.width / 2, r.top - o.top + r.height / 2, r.width / 2 + 3, r.height / 2 + 3]); };
+    const eje = () => [cv.clientWidth / 2 - (todo && !op.sim ? 30 : 0), cv.clientHeight * (todo ? .56 : G.classList.contains('para') ? .74 : .7)];
+    function dibujar(sigue, meta) {
       const W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(2, window.devicePixelRatio || 1); if (!W || !H) return; if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
-      const c = vista; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = C.suelo; cx.fillRect(0, 0, cv.width, cv.height); if (!c) return;
-      const z = c.z * dp, th = c.br * R, co = Math.cos(th), si = Math.sin(th), ox = W / 2 * dp, oy = (todo ? .56 : G.classList.contains('para') ? .74 : .7) * H * dp, rad = Math.hypot(W, H) * .62 / c.z;
-      const X = lo => (lo - c.lng) * MG, Y = la => -(la - c.lat) * ML, T = (la, lo) => { const x = X(lo), y = Y(la); return [(x * co + y * si) * z + ox, (-x * si + y * co) * z + oy]; };
-      const q = alrededor(c.lat, c.lng, rad), mundo = () => cx.setTransform(z * co, -z * si, z * si, z * co, ox, oy), plano = () => cx.setTransform(1, 0, 0, 1, 0, 0);
-      mundo(); cx.lineCap = cx.lineJoin = 'round'; const min = 1.6 / c.z;
-      const traza = w => { cx.beginPath(); w.p.forEach((k, j) => j ? cx.lineTo(X(red.LO[k]), Y(red.LA[k])) : cx.moveTo(X(red.LO[k]), Y(red.LA[k]))); };
-      if (c.z > .8) { cx.fillStyle = C.casa; for (const m of q.m) for (const k of m.l) cx.fillRect(X(k.lng) - 2.6, Y(k.lat) - 2.6, 5.2, 5.2); }
-      cx.strokeStyle = C.borde; for (const w of q.v) { cx.lineWidth = Math.max(min, ANCHO[w.t]) + 2.2; traza(w); cx.stroke(); }
-      cx.strokeStyle = C.via; for (const w of q.v) { cx.lineWidth = Math.max(min, ANCHO[w.t]); traza(w); cx.stroke(); }
+      const c = vista; if (!c) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = C.suelo; cx.fillRect(0, 0, cv.width, cv.height); return; }
+      const [ex, ey] = eje(), T = PL.pantalla(c, ex, ey), th = c.br * R, co = Math.cos(th) * c.z * dp, si = Math.sin(th) * c.z * dp;
+      if (c.z >= plano.DIRECTO) plano.base(cx, c, W, H, ex, ey, dp, C); else lam.pinta(cx, c, W, H, ex, ey, dp, C, { sigue, meta, anda: !todo && !mano });
+      cx.setTransform(co, -si, si, co, ex * dp, ey * dp); cx.lineCap = cx.lineJoin = 'round'; const X = lo => PL.X(lo) - c.x, Y = la => PL.Y(la) - c.y;
       const linea = (k, a, b, color, an) => { if (b <= a) return; cx.beginPath(); const p = en(k, a), f = en(k, b); cx.moveTo(X(p.lng), Y(p.lat)); for (let j = p.i; j < f.i; j++) cx.lineTo(X(k.pts[j][1]), Y(k.pts[j][0])); cx.lineTo(X(f.lng), Y(f.lat)); cx.lineWidth = an / c.z; cx.strokeStyle = color; cx.stroke(); };
-      if (todo && tramos) for (const k of tramos) if (k) linea(k, 0, k.m, C.ruta, 5);
+      if (todo && tramos) for (const [color, an] of [[C.papel, 8.5], [C.ruta, 5]]) for (const k of tramos) if (k) linea(k, 0, k.m, color, an);
       if (cam && !todo) { linea(cam, 0, d, C.pas, 7); linea(cam, d, cam.m, C.papel, 12); linea(cam, d, cam.m, C.ruta, 8); }
-      plano(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; const F = '"Barlow Semi","Arial Narrow","Helvetica Neue",Arial,sans-serif', puestos = [];
-      const cabe = (x, y, w, h) => { if (x - w < 0 || x + w > cv.width || y - h < 0 || y + h > cv.height) return false; for (const p of puestos) if (Math.abs(p[0] - x) < p[2] + w && Math.abs(p[1] - y) < p[3] + h) return false; puestos.push([x, y, w, h]); return true; };
-      if (pos) { const m = T(pos.lat, pos.lng); puestos.push([m[0], m[1], 26 * dp, 26 * dp]); }
-      if (c.z > 2.3) { cx.font = `600 ${11 * dp}px ${F}`; cx.fillStyle = C.num; for (const m of q.m) for (const k of m.l) { const [x, y] = T(k.lat, k.lng); if (x > 0 && y > 0 && x < cv.width && y < cv.height && k.c) cx.fillText(k.c.replace('*', ''), x, y); } }
-      const dibP = (p, act) => { if (!p.lat) return; const [x, y] = T(p.lat, p.lng); if (x < -40 || y < -40 || x > cv.width + 40 || y > cv.height + 40) return; const r = (act ? 18 : 13) * dp, ok = !faltan(p).length; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = act ? C.ya : ok ? C.pas : C.papel; cx.fill(); cx.lineWidth = (act ? 3.5 : 3) * dp; cx.strokeStyle = act ? C.negro : ok ? C.papel : C.ruta; cx.stroke(); cx.fillStyle = act ? C.negro : ok ? C.papel : C.tinta; cx.font = `700 ${(act ? 21 : 16) * dp}px "Barlow Cond","Arial Narrow",Arial,sans-serif`; cx.fillText(ok ? '✓' : p.o, x, y + dp); puestos.push([x, y, r, r]); };
-      P.forEach((p, k) => k !== i && dibP(p, false)); if (i >= 0 && fase !== 'fin') dibP(P[i], true);
-      const rot = (t, x, y, g, f, color, gr) => { cx.save(); cx.translate(x, y); cx.rotate(g); cx.font = f; cx.lineWidth = gr; cx.strokeStyle = C.suelo; cx.lineJoin = 'round'; const an = cx.measureText(t).width; cx.fillStyle = C.suelo; cx.fillRect(-an / 2, -5 * dp, an, 10 * dp); cx.strokeText(t, 0, 0); cx.fillStyle = color; cx.fillText(t, 0, 0); cx.restore(); };
-      if (c.z > .55) for (const a of q.a) { if (a.t > 2 && c.z < 1.2) continue; const [x, y] = T(a.la, a.lo); let g = a.br - 90 - c.br; g = ((g + 540) % 360) - 180; if (g > 90) g -= 180; if (g < -90) g += 180; const w = a.n.length * 3.4 * dp + 8; if (cabe(x, y, Math.abs(Math.cos(g * R)) * w + 9 * dp, Math.abs(Math.sin(g * R)) * w + 9 * dp)) rot(a.n, x, y, g * R, `600 ${14.5 * dp}px ${F}`, C.txt, 4 * dp); }
-      if (c.z > 1.05) for (const m of q.m) { if (m.l.length < 4) continue; const [x, y] = T(m.lat, m.lng); if (cabe(x, y, 24 * dp, 10 * dp)) rot('Mz ' + m.mz, x, y, 0, `700 ${16 * dp}px ${F}`, C.ruta, 4 * dp); }
-      if (pos) { const [x, y] = T(pos.lat, pos.lng), g = ((pos.br || 0) - c.br) * R; cx.save(); cx.translate(x, y); cx.rotate(g); const s = dp * (todo ? .8 : 1.15); cx.beginPath(); cx.moveTo(0, -21 * s); cx.lineTo(15 * s, 16 * s); cx.lineTo(0, 8 * s); cx.lineTo(-15 * s, 16 * s); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = 7 * s; cx.strokeStyle = C.papel; cx.stroke(); cx.fillStyle = C.tinta; cx.fill(); cx.restore(); }
+      const puestos = [...tapado()], yo = pos && T(PL.X(pos.lng), PL.Y(pos.lat)); if (yo) puestos.push([yo[0], yo[1], 26, 26]);
+      const m = P.filter(p => p.lat).map(p => { const [sx, sy] = T(PL.X(p.lng), PL.Y(p.lat)); return { p, sx, sy, act: p === P[i] && fase !== 'fin', ok: !faltan(p).length }; }).filter(m => m.sx > -40 && m.sy > -40 && m.sx < W + 40 && m.sy < H + 40); PL.numerar([...m.filter(x => x.act), ...m.filter(x => !x.act && !x.ok), ...m.filter(x => x.ok && !x.act)]);
+      m.forEach(x => puestos.push([x.sx, x.sy, x.act ? 20 : 15, x.act ? 20 : 15])); if (c.z < 1.05 && !barrios) barrios = op.B ? op.B.barrios.map(b => { const x = PL.X(b.p[1]), y = PL.Y(b.p[0]); return { n: b.n, x, y, d: Math.min(...P.filter(p => p.lat).map(p => Math.hypot(PL.X(p.lng) - x, PL.Y(p.lat) - y))) }; }).sort((a, b) => a.d - b.d) : [];
+      const evita = []; if (c.z < 1.05) for (const k of todo ? tramos || [] : [cam]) if (k) PL.muestras(k.pts.map(q => [PL.X(q[1]), PL.Y(q[0])]), T, W, H, evita);
+      plano.nombres(cx, c, W, H, ex, ey, dp, C, puestos, barrios || [], evita, (todo || mano) && c.z > .3 ? m.filter(x => x.num).map(x => ({ n: PL.corto(x.p.nom), x: x.sx, y: x.sy, r: x.act ? 19 : 15 })) : []); cx.setTransform(dp, 0, 0, dp, 0, 0); cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      const pone = ({ p, sx, sy, act, ok, num }) => {
+        cx.beginPath(); cx.arc(sx, sy, num ? (act ? 18 : 13) : ok ? 4.5 : 5.5, 0, 7); cx.fillStyle = act ? C.ya : ok ? C.pas : C.papel; cx.fill(); cx.lineWidth = act ? 3.5 : num ? 3 : 2.4; cx.strokeStyle = act ? C.negro : ok ? C.papel : C.ruta; cx.stroke(); if (!num) return;
+        cx.fillStyle = act ? C.negro : ok ? C.papel : C.tinta; cx.font = `700 ${act ? 21 : 16}px "Barlow Cond","Arial Narrow",Arial,sans-serif`; cx.fillText(ok ? '✓' : p.o, sx, sy + 1);
+      };
+      m.filter(x => !x.num).forEach(pone); m.filter(x => x.num && !x.act).forEach(pone); m.filter(x => x.act).forEach(pone);
+      if (yo) { const s = todo ? .8 : 1.15; cx.save(); cx.translate(...yo); cx.rotate(((pos.br || 0) - c.br) * R); cx.beginPath(); cx.moveTo(0, -21 * s); cx.lineTo(15 * s, 16 * s); cx.lineTo(0, 8 * s); cx.lineTo(-15 * s, 16 * s); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = 7 * s; cx.strokeStyle = C.papel; cx.stroke(); cx.fillStyle = C.tinta; cx.fill(); cx.restore(); }
     }
-    function encuadre() { const l = P.filter(p => p.lat).map(p => [p.lat, p.lng]); if (pos) l.push([pos.lat, pos.lng]); const y0 = Math.min(...l.map(p => p[0])), y1 = Math.max(...l.map(p => p[0])), x0 = Math.min(...l.map(p => p[1])), x1 = Math.max(...l.map(p => p[1])); return { lat: (y0 + y1) / 2, lng: (x0 + x1) / 2, br: 0, z: Math.min((cv.clientWidth - 170) / Math.max(200, (x1 - x0) * MG), (cv.clientHeight - 290) / Math.max(200, (y1 - y0) * ML)) }; }
+    function encuadre() { // todas las paradas y tú
+      const l = P.filter(p => p.lat).map(p => [PL.X(p.lng), PL.Y(p.lat)]); if (pos) l.push([PL.X(pos.lng), PL.Y(pos.lat)]); const xs = l.map(p => p[0]), ys = l.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, br: 0, z: Math.min((cv.clientWidth - (op.sim ? 180 : 146)) / Math.max(200, x1 - x0), (cv.clientHeight - 290) / Math.max(200, y1 - y0)) };
+    }
+
+    /* ---- mover y acercar el mapa ---- */
+    // Con los dedos el mapa queda libre y vuelve solo a seguirte cuando vas andando. Los botones cambian qué tan cerca te sigue.
+    const VUELVE = 10000; let mano = null, tMano = 0, agarra = false, escala = 1, zAuto = 1.45, prisa = 0;
+    const tope = z => Math.max(LEJOS, Math.min(CERCA, z));
+    function coger() { if (!vista) return false; tMano = performance.now(); if (!mano) { mano = { ...vista }; const b = $('.g-centra'); b.hidden = false; b.innerHTML = ic(todo ? 'encuadra' : 'mira') + `<span>${todo ? 'Ver todo' : 'Centrar'}</span>`; tTapan = 0; } return true; }
+    function centrar() { if (!mano) return; mano = null; $('.g-centra').hidden = true; tTapan = 0; }
+    function acercar(f, x, y) {
+      if (!vista) return; const [ex, ey] = eje(); prisa = performance.now() + 700;
+      if (x === undefined && !mano && !todo) { escala = tope(zAuto * escala * f) / zAuto; return; }
+      const p = P[i], suelta = x === undefined && !mano && p && p.lat; coger(); const z = tope(mano.z * f); mano = suelta ? { ...mano, x: PL.X(p.lng), y: PL.Y(p.lat), z } : PL.acercar(mano, z, (x ?? ex) - ex, (y ?? ey) - ey);
+    }
+    PL.gestos(cv, {
+      arrastra: () => true, empieza: () => { agarra = true; if (mano) mano = { ...vista }; }, termina: () => { agarra = false; tMano = performance.now(); },
+      mueve: (dx, dy) => { if (coger()) mano = PL.correr(mano, dx, dy); }, escala: (f, x, y, dx, dy) => { if (!coger()) return; const [ex, ey] = eje(); agarra = true; mano = PL.acercar(PL.correr(mano, dx, dy), tope(mano.z * f), x - ex, y - ey); }, doble: (x, y) => acercar(2.2, x, y),
+    });
 
     /* ---- reloj ---- */
     let t0 = performance.now();
@@ -384,9 +398,15 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
         if (op.sim || fuera === 0) { const p = en(cam, d), q = en(cam, Math.min(cam.m, d + 7)), a = en(cam, Math.max(0, d - 3)); const br = metros(a.lat, a.lng, q.lat, q.lng) > 1 ? rumbo(a.lat, a.lng, q.lat, q.lng) : pos.br || 0; pos = { ...pos, lat: p.lat, lng: p.lng, br: pos.br == null ? br : (pos.br + giro(pos.br, br) * (1 - Math.exp(-dt * (op.sim ? 4 + factor : 5))) + 360) % 360 }; }
         avisos(); if (op.sim && cam.m - d < 1) llegar();
       }
-      let meta; if (todo) meta = encuadre(); else if (pos) { const g = cam && fase === 'ruta' ? cam.giros.find(x => x.d > d) : null, m = g ? g.d - d : 0; meta = { lat: pos.lat, lng: pos.lng, br: pos.br || 0, z: fase === 'llegada' ? 3.1 : g && g.t === 'fin' && m < 80 ? 2.7 : m < 130 ? 2.1 : 1.45 }; }
-      if (meta) { if (!vista) vista = { ...meta }; else { const k = 1 - Math.exp(-dt * (op.sim && factor > 4 ? 9 : 4.5)); vista = { lat: vista.lat + (meta.lat - vista.lat) * k, lng: vista.lng + (meta.lng - vista.lng) * k, br: (vista.br + giro(vista.br, meta.br) * k * .8 + 360) % 360, z: vista.z * Math.pow(meta.z / vista.z, k * .7) }; } }
-      pintarArriba(); dibujar(); requestAnimationFrame(paso);
+      if (mano && !agarra && !todo && fase === 'ruta' && t - tMano > VUELVE && (op.sim ? !pausa && t > salida : v > 1.5)) centrar();
+      let meta; if (mano) meta = mano; else if (todo) meta = encuadre(); else if (pos) { const g = cam && fase === 'ruta' ? cam.giros.find(x => x.d > d) : null, m = g ? g.d - d : 0; zAuto = fase === 'llegada' ? 3.1 : g && g.t === 'fin' && m < 80 ? 2.7 : m < 130 ? 2.1 : 1.45; meta = { x: PL.X(pos.lng), y: PL.Y(pos.lat), br: pos.br || 0, z: tope(zAuto * escala) }; }
+      let sigue = false;
+      if (meta) {
+        if (!vista || (mano && agarra)) { vista = { ...meta }; sigue = agarra; }
+        else if (mano) { vista = PL.entre(vista, mano, 1 - Math.exp(-dt * 13)); sigue = Math.abs(vista.z / mano.z - 1) > .004 || Math.hypot(vista.x - mano.x, vista.y - mano.y) * mano.z > .5; if (!sigue) vista = mano; }
+        else { const k = 1 - Math.exp(-dt * (op.sim && factor > 4 || t < prisa ? 9 : 4.5)); sigue = Math.abs(vista.z / meta.z - 1) > .012 || Math.abs(giro(vista.br, meta.br)) > .5; vista = { x: vista.x + (meta.x - vista.x) * k, y: vista.y + (meta.y - vista.y) * k, br: (vista.br + giro(vista.br, meta.br) * k * .8 + 360) % 360, z: vista.z * Math.pow(meta.z / vista.z, k * .7) }; if (todo && !sigue) vista = Math.hypot(vista.x - meta.x, vista.y - meta.y) * meta.z < 1 ? { ...meta } : { ...vista, br: meta.br }; }
+      }
+      pintarArriba(); dibujar(sigue, meta); requestAnimationFrame(paso);
     }
     function cerrar() { viva = false; clearInterval(vigila); clearInterval(relojHora); try { S && S.cancel(); } catch { } if (watch != null) navigator.geolocation.clearWatch(watch); try { wl && wl.release(); } catch { } document.removeEventListener('visibilitychange', despierta); removeEventListener('tema', colores); document.documentElement.style.overflow = antes; G.remove(); op.cerrar && op.cerrar(); }
     G.addEventListener('pointerdown', () => { try { if (AC && AC.state !== 'running') AC.resume(); } catch { } }); // al volver de la cámara el sonido queda en pausa
@@ -407,12 +427,13 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
       else if (g === 'conf') { op.marcar(cierre.conf.map(k => k.id), 'ok', ''); cierre.ok += cierre.conf.length; cierre.conf = []; pintarBajo(); }
       else if (g === 'desh') { op.marcar(ultimaAuto.ids, null); ultimaAuto = null; siguiente(false); }
       else if (g === 'voz') { voz = !voz; b.setAttribute('aria-pressed', voz); b.firstElementChild.outerHTML = ic(voz ? 'voz' : 'mudo'); if (!voz) try { S.cancel(); } catch { } }
-      else if (g === 'todo') { todo = !todo; b.setAttribute('aria-pressed', todo); b.lastElementChild.textContent = todo ? 'Seguir' : 'Mapa'; if (todo) { tramos = []; let a = pos; for (const p of P) if (p.lat && faltan(p).length) { tramos.push(red.trazar(a, p)); a = p; } } cerca.r = 0; }
+      else if (g === 'acercar') acercar(1.6); else if (g === 'alejar') acercar(1 / 1.6); else if (g === 'centrar') { prisa = performance.now() + 700; centrar(); }
+      else if (g === 'todo') { const a = eje(); todo = !todo; const z = eje(); if (vista) vista = PL.correr(vista, a[0] - z[0], a[1] - z[1]); centrar(); prisa = performance.now() + 900; b.setAttribute('aria-pressed', todo); b.lastElementChild.textContent = todo ? 'Seguir' : 'Mapa'; if (todo) { tramos = []; let a = pos; for (const p of P) if (p.lat && faltan(p).length) { tramos.push(red.trazar(a, p)); a = p; } } }
       else if (g === 'repite') di(resumen(), true);
       else if (g === 'bolsillo') ponerBolsillo(true);
       else if (g === 'pausa') { pausa = !pausa; b.textContent = pausa ? 'Seguir' : 'Pausa'; b.setAttribute('aria-pressed', pausa); }
       else if (g === 'vel') { factor = +val; if (factor > 1) salida = 0; vels(); }
-      else if (g === 'salta') { if (cam && fase === 'ruta') { salida = 0; const x = cam.giros.find(y => y.d > d + 1), m = x ? x.d - d : 0, a = m > 190 ? x.d - 175 : x && x.t !== 'fin' ? (x.df || x.d) + 13 : cam.m - 20; dichos.add('F' + cam.giros.indexOf(x)); d = Math.min(cam.m, Math.max(d, a)); vista = null; if (pausa) G.querySelector('[data-g=pausa]').click(); } }
+      else if (g === 'salta') { if (cam && fase === 'ruta') { salida = 0; const x = cam.giros.find(y => y.d > d + 1), m = x ? x.d - d : 0, a = m > 190 ? x.d - 175 : x && x.t !== 'fin' ? (x.df || x.d) + 13 : cam.m - 20; dichos.add('F' + cam.giros.indexOf(x)); d = Math.min(cam.m, Math.max(d, a)); centrar(); vista = null; if (pausa) G.querySelector('[data-g=pausa]').click(); } }
       else if (g === 'base') { i = -1; P.length && (fase = 'ruta'); calcular(pos.br); if (!cam) { fase = 'fin'; } pintarBajo(); }
       else if (g === 'otro') { cerrar(); op.otro && op.otro(); }
     });
@@ -422,7 +443,7 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
     const suelta = () => { x0 = null; perilla.style.transform = ''; }; negro.addEventListener('pointerup', suelta); negro.addEventListener('pointercancel', suelta);
     G.focus({ preventScroll: true }); vels(); pintarBajo(); pintarArriba(); if (op.sim) siguiente(true); requestAnimationFrame(t => { t0 = t; paso(t); });
     const avisa = t => { aviso(t); di(t, true); setTimeout(() => { if (viva && $('.g-gps').textContent === t) aviso(''); }, 12000); };
-    return raiz.Guia.actual = { cerrar, avisa, refresca: () => { if (fase === 'fin') pintarBajo(); }, estado: () => ({ fase, i, d, m: cam && cam.m, pos, fuera, camino: cam }) };
+    return raiz.Guia.actual = { cerrar, avisa, refresca: () => { if (fase === 'fin') pintarBajo(); }, estado: () => ({ fase, i, d, m: cam && cam.m, pos, fuera, camino: cam, vista, libre: !!mano, escala }) };
   }
   raiz.Guia = { despertar, campana, crearRed, abrir, en, proyectar, frase, larga };
 })(typeof window !== 'undefined' ? window : globalThis);

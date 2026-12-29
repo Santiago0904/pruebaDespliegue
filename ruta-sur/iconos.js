@@ -23,6 +23,9 @@ const T = {
   mira: '<circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/>',
   juega: '<path d="M8.500 5.500l10 6.500-10 6.500z"/>',
   orden: '<path d="M8 4.500v15M4.500 16L8 19.500l3.500-3.500M16 19.500v-15M12.500 8L16 4.500 19.500 8"/>',
+  mas: '<path d="M12 5.500v13M5.500 12h13"/>',
+  menos: '<path d="M5.500 12h13"/>',
+  encuadra: '<path d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/>',
   comparte: '<path d="M12 15V4M8 7.500L12 3.700l4 3.800"/><path d="M6.500 11v9h11v-9"/>',
 };
 export const icono = n => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${T[n] || ''}</svg>`;

@@ -135,12 +135,15 @@ textarea.ent{min-height:112px;resize:vertical;padding-block:12px}
 
 main{padding-bottom:calc(var(--pie) + var(--abajo) + 24px)}
 .pantalla{padding:18px 16px 0}
-.mapa{position:relative;height:clamp(172px,27vh,280px);background:var(--m-suelo);overflow:hidden}
-.mapa canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.mapa{--alto:clamp(176px,27vh,280px);position:relative;height:var(--alto);min-height:var(--alto);background:var(--m-suelo);overflow:hidden;transition:height var(--normal) var(--curva)}
+.mapa.suelto{height:58vh} /* al acercar, el mapa se hace más alto */
+.mapa canvas{position:absolute;inset:0 0 auto;width:100%;height:58vh;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mapa.suelto canvas{touch-action:none;cursor:grab}.mapa.suelto canvas:active{cursor:grabbing}
 .mapa.carga::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff59 50%,transparent 70%) 0 0/220% 100%;animation:brillo 1.3s linear infinite}
 :root[data-modo=oscuro] .mapa.carga::after{background-image:linear-gradient(100deg,transparent 30%,#ffffff12 50%,transparent 70%)}
 .mapa .flota{position:absolute;inset:auto 12px 12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.mapa .btn{min-height:44px;padding:6px 15px 6px 12px;border-radius:22px;background:var(--flota);box-shadow:var(--sombra);font-size:16px;pointer-events:auto}.mapa .btn svg{width:21px;height:21px;color:var(--ruta)}#bSimular{margin-left:auto}
+.mapa .btn{min-height:44px;padding:6px 15px 6px 12px;border-radius:22px;background:var(--flota);box-shadow:var(--sombra);font-size:16px;pointer-events:auto}.mapa .btn svg{width:21px;height:21px;color:var(--ruta)}#bSimular{margin-left:auto}#bTodo{position:absolute;left:12px;top:12px}
+.zoom{overflow:hidden;background:var(--flota);box-shadow:var(--sombra)}.zoom button{display:grid;place-items:center;transition:background-color var(--rapido),color var(--normal)}.zoom button:active{background:var(--hundido)}.zoom button[aria-disabled=true]{color:var(--linea)}
+.mapa .zoom{position:absolute;right:12px;top:12px;border-radius:22px}.mapa .zoom button{width:44px;height:46px}.mapa .zoom button+button{border-top:1px solid var(--linea)}
 .resumen{display:grid;gap:12px;padding:16px 16px 14px}
 section:not(.conruta)>.fijo-izq{max-width:680px;margin-inline:auto}
 .resumen .datos{color:var(--suave);font-size:16px;margin-top:4px}
@@ -203,7 +206,7 @@ section:not(.conruta)>.fijo-izq{max-width:680px;margin-inline:auto}
 /* ---------- 6. Guía ---------- */
 #guia{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--m-suelo);color:var(--tinta);overflow:hidden}
 #guia:focus{outline:0}#guia .g-mapa{position:relative;flex:1;min-height:0;overflow:hidden}
-#guia canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#guia canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* el panel de giro es una señal informativa: verde, filete blanco, letra de señal */
 #guia .g-top{position:absolute;z-index:3;left:10px;right:10px;top:calc(10px + var(--arriba));display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;align-items:center;min-height:104px;padding:14px 18px 14px 16px;border-radius:16px;background:#00694b;color:#fff;box-shadow:inset 0 0 0 4px #00694b,inset 0 0 0 6px #fff,var(--sombra);transition:background-color var(--normal)}
 :root[data-modo=oscuro] #guia .g-bajo,:root[data-modo=oscuro] .hoja{box-shadow:inset 0 1px 0 var(--linea)}
@@ -216,6 +219,8 @@ section:not(.conruta)>.fijo-izq{max-width:680px;margin-inline:auto}
 #guia .g-ctl{display:grid;place-items:center;align-content:center;gap:1px;width:62px;height:56px;border-radius:14px;background:var(--flota);box-shadow:var(--sombra);font:600 14px/1 var(--titulo);text-align:center;transition:transform var(--rapido),background-color var(--normal),color var(--normal)}#guia .g-ctl svg{width:24px;height:24px}#guia .g-ctl:active{transform:scale(.94)}
 #guia .g-ctl[aria-pressed=true]{background:var(--tinta);color:var(--suelo)}
 #guia .g-salir{position:absolute;z-index:2;left:10px;bottom:30px}
+#guia .zoom{position:absolute;z-index:2;inset:auto 0 30px;display:flex;width:max-content;margin-inline:auto;border-radius:14px}#guia .zoom button{width:54px;height:56px}#guia .zoom button+button{border-left:1px solid var(--linea)}#guia.para .zoom{display:none}
+#guia .g-centra{position:absolute;z-index:2;inset:auto 0 96px;width:max-content;margin-inline:auto;min-height:48px;padding:8px 18px 8px 14px;border-radius:24px;box-shadow:var(--sombra);animation:sube var(--normal) var(--curva)}#guia.para .g-centra{bottom:30px}
 #guia.para .g-lado :is([data-g=todo],[data-g=voz],[data-g=bolsillo]){display:none}
 #guia .g-sim{position:absolute;z-index:2;left:10px;bottom:96px;display:grid;gap:3px;padding:3px;border-radius:14px;background:var(--flota);box-shadow:var(--sombra)}#guia .g-sim button{min-width:56px;min-height:44px;border-radius:11px;font:600 15px/1 var(--titulo);text-align:center}#guia .g-sim button[aria-pressed=true]{background:var(--amarillo);color:var(--negro)}
 #guia.para .g-sim{display:none}
@@ -238,12 +243,17 @@ section:not(.conruta)>.fijo-izq{max-width:680px;margin-inline:auto}
 @media (min-width:900px){
   .alto>*,.pantalla,.masdos,.creditos{max-width:1080px;margin-inline:auto}
   .viajes{margin-inline:auto;padding-inline:0}.viajes button{flex:0 0 92px}
-  .conruta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);max-width:1112px;margin-inline:auto}.conruta .fijo-izq{position:sticky;top:0;align-self:start}.mapa{height:min(56vh,520px)}
+  .conruta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);max-width:1112px;margin-inline:auto}.conruta .fijo-izq{position:sticky;top:0;align-self:start}.mapa{--alto:min(56vh,520px)}.mapa.suelto{height:var(--alto)}.mapa canvas{height:100%}
   .capa-alto,.capa-cuerpo>*,.capa-pie>*{max-width:680px;width:100%;margin-inline:auto}
   .pantalla{max-width:680px}
 }
 @media (orientation:landscape) and (max-height:480px){
-  #guia{display:grid;grid-template-columns:minmax(0,1fr) 350px}#guia .g-bajo{max-height:none;margin:0;border-radius:0}#guia .g-lado{grid-auto-flow:column}#guia .g-top{right:auto;max-width:360px;min-height:0;padding-block:10px}#guia .g-top svg{width:46px;height:46px}#guia .g-d{font-size:36px}#guia .g-sim{bottom:14px;left:80px;grid-auto-flow:column}#guia .g-luego{display:none!important}
+  .mapa.suelto{height:var(--alto)}.mapa canvas{height:100%}
+  #guia{display:grid;grid-template-columns:minmax(0,1fr) 350px}#guia .g-bajo{max-height:none;margin:0;border-radius:0}#guia .g-lado{grid-auto-flow:column}#guia .zoom,#guia.para .zoom{display:flex;flex-direction:column-reverse;inset:auto auto 94px 10px;margin:0}#guia .zoom button{width:62px;height:46px}#guia .zoom button+button{border-left:0;border-bottom:1px solid var(--linea)}#guia .g-centra,#guia.para .g-centra{bottom:94px}#guia .g-top{right:auto;max-width:360px;min-height:0;padding-block:10px}#guia .g-top svg{width:46px;height:46px}#guia .g-d{font-size:36px}#guia .g-sim{inset:98px auto auto 10px;grid-auto-flow:column}#guia .g-luego{display:none!important}
+}
+
+@media (orientation:portrait) and (max-height:600px){ /* celulares bajitos: que la señal no tape los botones */
+  #guia .g-lado{gap:6px}#guia .g-ctl,#guia .zoom button{height:52px}#guia .g-sim,#guia .g-centra{bottom:90px}#guia .g-sim{grid-template-columns:auto auto}
 }
 
 /* ---------- 7. Movimiento: solo responde a lo que haces ---------- */

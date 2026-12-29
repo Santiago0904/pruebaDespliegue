@@ -43,7 +43,7 @@ export function irAViaje(n) { E.actual = n; LS.set('actual', n); }
 /* ---------- mapa ---------- */
 let cargaMapa = null;
 export function cargarMapa() {
-  return cargaMapa || (cargaMapa = Promise.all(['direcciones.json', 'red.json'].map(f => fetch(f + '?v=4').then(r => { if (!r.ok) throw new Error(f); return r.json(); }))).then(([d, c]) => {
+  return cargaMapa || (cargaMapa = Promise.all(['direcciones.json', 'red.json'].map(f => fetch(f + '?v=5').then(r => { if (!r.ok) throw new Error(f); return r.json(); }))).then(([d, c]) => {
     E.B = Buscador.crear(d); E.red = Guia.crearRed(c); E.plan = Plan.crear(E.red, LS.get('ritmo', {}), r => LS.set('ritmo', r));
   }).catch(e => { cargaMapa = null; throw e; }));
 }

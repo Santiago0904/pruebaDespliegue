@@ -21,7 +21,7 @@
 </script>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <header class="alto">
@@ -35,7 +35,7 @@
 <main>
   <section class="conruta" id="vRuta" aria-label="Ruta">
     <div class="fijo-izq">
-      <div class="mapa carga" id="mapaC"><canvas id="mapaV" role="img" aria-label="Mapa del viaje con sus paradas"></canvas><div class="flota"><button class="btn" data-a="dia" id="bDia" hidden></button><button class="btn" data-a="simular" id="bSimular"></button></div></div>
+      <div class="mapa carga" id="mapaC"><canvas id="mapaV" role="img" aria-label="Mapa del viaje con sus paradas"></canvas><button class="btn" data-a="vertodo" id="bTodo" hidden></button><div class="zoom" role="group" aria-label="Zoom del mapa"><button data-a="acercar" id="bAcerca" aria-label="Acercar el mapa"></button><button data-a="alejar" id="bAleja" aria-label="Alejar el mapa"></button></div><div class="flota"><button class="btn" data-a="dia" id="bDia" hidden></button><button class="btn" data-a="simular" id="bSimular"></button></div></div>
       <div class="resumen" id="resumen"></div>
     </div>
     <div id="paradas"></div>
@@ -68,10 +68,11 @@
 <div id="recado" role="status"></div>
 <dialog class="hoja" id="hoja" aria-labelledby="hojaT"></dialog>
 
-<script src="buscador.js?v=4"></script>
-<script src="plan.js?v=4"></script>
-<script src="fotos.js?v=4"></script>
-<script src="guia.js?v=4"></script>
-<script type="module" src="app.js?v=4"></script>
+<script src="buscador.js?v=5"></script>
+<script src="plano.js?v=5"></script>
+<script src="plan.js?v=5"></script>
+<script src="fotos.js?v=5"></script>
+<script src="guia.js?v=5"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

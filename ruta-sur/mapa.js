@@ -1,69 +1,83 @@
-// Dibujos del mapa: el viaje completo (canvas) y el croquis de la manzana (SVG).
-import { E, faltan, est } from './datos.js?v=4';
-const ML = 110574, MG = 110970, LA0 = 4.52, LO0 = -75.7;
-const X = lo => (lo - LO0) * MG, Y = la => -(la - LA0) * ML;
+// Dibujos del mapa: el viaje completo (canvas, con zoom) y el croquis de la manzana (SVG).
+import { E, faltan } from './datos.js?v=5';
+const { Plano } = window, ML = 110574, MG = 110970, CERCA = 5; // el mayor acercamiento, en píxeles por metro: ahí se leen los números de las casas
 const color = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let capas = null; // las calles en metros, por categoría: se arman una vez y se reusan
-function calles() {
-  if (capas) return capas; const r = E.red; capas = [0, 1, 2, 3].map(() => new Path2D());
-  for (const w of r.vias) w.p.forEach((k, i) => i ? capas[w.t].lineTo(X(r.LO[k]), Y(r.LA[k])) : capas[w.t].moveTo(X(r.LO[k]), Y(r.LA[k])));
-  return capas;
-}
+// alCambiar({suelto, tope}): suelto es que ya no se ve el viaje completo. alTocar(id): tocaron una parada.
+export function mapaViaje(cv, { alCambiar, alTocar }) {
+  const caja = cv.parentElement, cx = cv.getContext('2d'); let plano = null, lam = null, vis = null, base = null, vuelo = null, traza = null, cuadro = 0, reposo = 0, bajo = 0, suelto = false, dedos = false, W = 0, H = 0, chico = 0, dp = 1, C = {}, marcas = [], tramos = [], barrios = [], pulsada = null;
+  const eje = () => [W / 2 - 23, H / 2 - 18], meta = () => vuelo ? vuelo.b : vis; // el centro útil: a la derecha van los botones y abajo la hora
+  const pide = () => { if (!cuadro) cuadro = requestAnimationFrame(paso); };
 
-export function mapaViaje(cv) {
-  const cx = cv.getContext('2d'); let fondo = null, vis = null, marcas = [], tramos = [], cuadro = 0, W = 0, H = 0, dp = 1, C = {};
-  const punto = p => [(X(p.lng) - vis.x) * vis.z + W / 2, (Y(p.lat) - vis.y) * vis.z + H / 2 - 18];
+  /* ---- cuánto mide y qué se ve ---- */
+  function medir() { // al acercar, el mapa crece hasta el alto del canvas
+    const w = cv.clientWidth, a = cv.clientHeight, n = Math.min(a, parseFloat(getComputedStyle(caja).minHeight) || a), h = suelto ? a : n, d = Math.min(3, window.devicePixelRatio || 1); if (!w || !h) return false;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(a * d)) { cv.width = Math.round(w * d); cv.height = Math.round(a * d); }
+    if (vis && H && h !== H) { const m = (h - H) / 2, baja = v => { v.y += m / v.z; }; if (vuelo) { baja(vuelo.a); baja(vuelo.b = { ...vuelo.b }); } vis = { ...vis }; baja(vis); } // lo que se ve no salta
+    W = w; H = h; chico = n; dp = d; return true;
+  }
+  function encuadrar() {
+    const xs = marcas.map(m => m.x), ys = marcas.map(m => m.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    base = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min((W - 102) / Math.max(420, x1 - x0), (chico - 104) / Math.max(260, y1 - y0)) };
+  }
+  const limitar = v => { const l = plano.lim; v.x = Math.max(l.x0, Math.min(l.x1, v.x)); v.y = Math.max(l.y0, Math.min(l.y1, v.y)); return v; };
+  const avisa = () => alCambiar({ suelto, tope: meta().z >= CERCA * .99 });
+  function soltar(si) { if (suelto === si) return; suelto = si; avisa(); medir(); } // avisa primero: la clase cambia el alto
+  function volar(b) { limitar(b); if (quieto.matches) { vis = b; vuelo = null; } else vuelo = { a: { ...vis }, b, t: performance.now() }; avisa(); pide(); }
 
-  function encuadrar(P) {
-    const xs = P.map(p => X(p.lng)), ys = P.map(p => Y(p.lat)), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    vis = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min((W - 64) / Math.max(420, x1 - x0), (H - 104) / Math.max(260, y1 - y0)) };
+  /* ---- acercar, alejar y volver ---- */
+  const completo = () => Math.abs(vis.z / base.z - 1) < .001 && Math.hypot(vis.x - base.x, vis.y - base.y) * base.z < 1;
+  function todo() { soltar(false); volar({ ...base }); }
+  function acercar(f, x, y) { // (x, y) se queda quieto; sin punto, el centro, o la próxima parada si se ve todo
+    if (!vis) return; const z = Math.min(CERCA, meta().z * f); if (z <= base.z * 1.08) return todo(); const primera = !suelto; soltar(true); const m = meta(), [ex, ey] = eje(), s = marcas.find(q => q.sig) || marcas[0];
+    volar(x === undefined && primera ? { x: s.x, y: s.y, z } : Plano.acercar(m, z, (x ?? ex) - ex, (y ?? ey) - ey));
   }
-  let fondoDe = '';
-  function pintarFondo() { // las calles se redibujan solo si cambió el encuadre, el tamaño o el tema
-    const de = [vis.x, vis.y, vis.z * 1e4, W, H, dp].map(Math.round) + C.suelo; if (fondo && de === fondoDe) return; fondoDe = de; fondo = document.createElement('canvas'); fondo.width = W * dp; fondo.height = H * dp; const g = fondo.getContext('2d'), k = calles(), px = 1 / vis.z;
-    g.fillStyle = C.suelo; g.fillRect(0, 0, fondo.width, fondo.height); g.setTransform(vis.z * dp, 0, 0, vis.z * dp, (W / 2 - vis.x * vis.z) * dp, (H / 2 - 18 - vis.y * vis.z) * dp); g.lineCap = g.lineJoin = 'round';
-    const an = [13, 10, 7, 4.5].map((m, i) => Math.max(m, [4.2, 3.2, 1.7, .9][i] * px));
-    g.strokeStyle = C.borde; for (const t of [2, 1, 0]) { g.lineWidth = an[t] + 1.6 * px; g.stroke(k[t]); } g.strokeStyle = C.via; for (const t of [3, 2, 1, 0]) { g.lineWidth = an[t]; g.stroke(k[t]); }
+  addEventListener('scroll', () => { bajo = performance.now(); }, { passive: true });
+  Plano.gestos(cv, {
+    arrastra: () => suelto, empieza: () => { dedos = true; vuelo = null; }, termina: () => { dedos = false; if (vis && (suelto ? vis.z < base.z * 1.08 : !completo())) todo(); else pide(); },
+    mueve: (dx, dy) => { if (!vis || !suelto) return; vis = limitar(Plano.correr(vis, dx, dy)); pide(); },
+    escala: (f, x, y, dx, dy) => { if (!vis) return; dedos = true; vuelo = null; const z = Math.max(base.z * .8, Math.min(CERCA, vis.z * f)); if (z > base.z * 1.02) soltar(true); const [ex, ey] = eje(); vis = limitar(Plano.acercar(Plano.correr(vis, dx, dy), z, x - ex, y - ey)); avisa(); pide(); },
+    doble: (x, y) => acercar(2.4, x, y), pulsa: (x, y) => { const id = x === undefined ? null : toque(x, y); if (id !== pulsada) { pulsada = id; pide(); } }, toca: (x, y) => { const id = toque(x, y); if (id) alTocar(id); },
+    rueda: ev => ev.ctrlKey || (vis && performance.now() - bajo > 400 && (ev.deltaY < 0 ? meta().z < CERCA : suelto)), // si la página se está desplazando, la rueda sigue siendo de la página
+  });
+  function toque(x, y) { let m = null; if (vis) for (const k of marcas) { const d = Math.hypot(k.sx - x, k.sy - y); if (d < 28 && (!m || d < m.d)) m = { d, id: k.id }; } return m && m.id; }
+
+  /* ---- dibujar ---- */
+  function paso(t) {
+    cuadro = 0; if (!vis) return; let f = 1;
+    if (vuelo) { const k = Math.max(0, Math.min(1, (t - vuelo.t) / 320)); vis = k < 1 ? Plano.entre(vuelo.a, vuelo.b, 1 - Math.pow(1 - k, 3)) : vuelo.b; if (k === 1) vuelo = null; }
+    if (traza !== null) { const k = Math.max(0, Math.min(1, (t - traza) / 950)); f = 1 - Math.pow(1 - k, 2.2); if (k === 1) traza = null; }
+    dibujar(f, !dedos && !vuelo); if (vuelo || traza !== null) pide(); clearTimeout(reposo); if (dedos && traza === null) reposo = setTimeout(() => dibujar(1, true), 140); // con los dedos quietos también se ve nítido
   }
-  function rotulos(P) { // nombres de barrio, donde quepan sin tapar las paradas
-    if (!E.B) return; cx.font = '600 14px "Barlow Semi","Arial Narrow",Arial,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
-    const cajas = marcas.map(m => [m.x - 15, m.y - 15, m.x + 15, m.y + 15]); cajas.push([0, H - 62, W, H]); let n = 0;
-    const via = []; for (const t of tramos) for (let i = 1, d = 0; i < t.q.length; i++) { const a = t.q[i - 1], b = t.q[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); d += l; if (d > 7 || l > 7) { for (let k = 0; k <= l; k += 7) via.push([a[0] + (b[0] - a[0]) * k / (l || 1), a[1] + (b[1] - a[1]) * k / (l || 1)]); d = 0; } }
-    const cerca = b => Math.min(...P.map(p => Math.hypot(X(p.lng) - X(b.p[1]), Y(p.lat) - Y(b.p[0]))));
-    for (const b of E.B.barrios.map(b => ({ b, d: cerca(b) })).filter(x => x.d < 900).sort((a, c) => a.d - c.d)) {
-      const [x, y] = punto({ lat: b.b.p[0], lng: b.b.p[1] }), w = cx.measureText(b.b.n).width / 2 + 6; if (x - w < 6 || x + w > W - 6 || y < 14 || y > H - 12) continue;
-      const q = [x - w, y - 10, x + w, y + 10]; if (cajas.some(c => q[0] < c[2] && q[2] > c[0] && q[1] < c[3] && q[3] > c[1]) || via.some(p => p[0] > q[0] - 3 && p[0] < q[2] + 3 && p[1] > q[1] - 3 && p[1] < q[3] + 3)) continue; cajas.push(q);
-      cx.strokeStyle = C.suelo; cx.lineWidth = 4; cx.strokeText(b.b.n, x, y); cx.fillStyle = C.texto; cx.fillText(b.b.n, x, y); if (++n > 7) break;
-    }
-  }
-  function dibujar(t, P) {
-    cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(fondo, 0, 0); cx.setTransform(dp, 0, 0, dp, 0, 0); cx.lineCap = cx.lineJoin = 'round';
-    const total = tramos.reduce((s, x) => s + x.L, 0), meta = total * t; let va = 0;
-    const traza = (x, hasta) => { cx.beginPath(); let d = 0; x.q.forEach((p, i) => { if (!i) return cx.moveTo(p[0], p[1]); const a = x.q[i - 1], l = Math.hypot(p[0] - a[0], p[1] - a[1]); if (d > hasta) return; const f = Math.min(1, l ? (hasta - d) / l : 1); cx.lineTo(a[0] + (p[0] - a[0]) * f, a[1] + (p[1] - a[1]) * f); d += l; }); };
-    const orden = tramos.map(x => { const o = { x, h: Math.max(0, Math.min(x.L, meta - va)) }; va += x.L; return o; }).filter(o => o.h > 0);
-    for (const [an, c] of [[8.5, () => C.papel], [5, x => x.listo ? C.pasado : C.ruta]]) for (const listo of [true, false]) for (const o of orden) if (!!o.x.listo === listo) { traza(o.x, o.h); cx.lineWidth = an; cx.strokeStyle = c(o.x); cx.stroke(); }
-    rotulos(P); const pone = m => {
-      const r = m.num ? (m.sig ? 14.5 : 12) : m.listo ? 4.5 : 5.5; cx.beginPath(); cx.arc(m.x, m.y, r, 0, 7); cx.fillStyle = m.sig ? C.amarillo : m.listo ? C.pasado : C.papel; cx.fill(); cx.lineWidth = m.num ? 3 : 2.4; cx.strokeStyle = m.sig ? C.negro : m.listo ? C.papel : C.ruta; cx.stroke();
-      if (m.num) { cx.fillStyle = m.sig ? C.negro : C.tinta; cx.font = `700 ${m.sig ? 17 : 15}px "Barlow Cond","Arial Narrow",Arial,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(m.o, m.x, m.y + .5); }
+  function dibujar(f, firme) {
+    const [ex, ey] = eje(), v = vis, T = Plano.pantalla(v, ex, ey); if (v.z >= plano.DIRECTO) plano.base(cx, v, W, H, ex, ey, dp, C); else lam.pinta(cx, v, W, H, ex, ey, dp, C, { sigue: !firme, meta: vuelo && vuelo.b });
+    const largo = tramos.reduce((s, x) => s + x.L, 0) * f; cx.setTransform(v.z * dp, 0, 0, v.z * dp, ex * dp, ey * dp); cx.lineCap = cx.lineJoin = 'round';
+    const linea = (q, L) => { cx.beginPath(); cx.moveTo(q[0][0] - v.x, q[0][1] - v.y); for (let i = 1, d = 0; i < q.length && d < L; i++) { const a = q[i - 1], b = q[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), g = l ? Math.min(1, (L - d) / l) : 1; cx.lineTo(a[0] + (b[0] - a[0]) * g - v.x, a[1] + (b[1] - a[1]) * g - v.y); d += l; } cx.stroke(); };
+    let va = 0; const ya = []; for (const x of tramos) { const L = Math.min(x.L, largo - va); if (L > 0) ya.push([x, L === x.L ? Infinity : L]); va += x.L; }
+    const an = v.z > 1 ? 8 : 5; for (const c of [0, 1]) for (const listo of [true, false]) for (const [x, L] of ya) if (x.listo === listo) { cx.lineWidth = (c ? an : an + 3.5) / v.z; cx.strokeStyle = c ? (listo ? C.pasado : C.ruta) : C.papel; linea(x.q, L); }
+    for (const m of marcas) [m.sx, m.sy] = T(m.x, m.y); const ven = marcas.filter(m => m.sx > -20 && m.sy > -20 && m.sx < W + 20 && m.sy < H + 20); const pen = ven.filter(m => !m.listo && !m.sig); Plano.numerar([...ven.filter(m => m.sig), ...pen.slice(-1), ...pen.slice(0, -1), ...ven.filter(m => m.listo)]); if (v.z < .5) ven.forEach(m => { if (m.listo) m.num = false; });
+    const puestos = ven.map(m => [m.sx, m.sy, 16, 16]); puestos.push([90, H - 34, 90, 28], [W - 62, H - 34, 62, 28], [W - 34, 58, 34, 58]); if (suelto) puestos.push([68, 34, 68, 28]);
+    const evita = []; if (v.z < 1.05) for (const [x] of ya) Plano.muestras(x.q, T, W, H, evita); plano.nombres(cx, v, W, H, ex, ey, dp, C, puestos, barrios, evita, v.z < .3 ? [] : ven.filter(m => m.num).map(m => ({ n: m.n, x: m.sx, y: m.sy, r: m.sig ? 16 : 14 })));
+    cx.setTransform(dp, 0, 0, dp, 0, 0); cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    const pone = m => {
+      const r = (m.num ? (m.sig ? 14.5 : 12) : m.listo ? 4.5 : 5.5) * (m.id === pulsada ? 1.3 : 1); cx.beginPath(); cx.arc(m.sx, m.sy, r, 0, 7); cx.fillStyle = m.sig ? C.amarillo : m.listo ? C.pasado : C.papel; cx.fill(); cx.lineWidth = m.num ? 3 : 2.4; cx.strokeStyle = m.sig ? C.negro : m.listo ? C.papel : C.ruta; cx.stroke();
+      if (m.num) { cx.fillStyle = m.sig ? C.negro : m.listo ? C.papel : C.tinta; cx.font = `700 ${m.sig ? 17 : 15}px "Barlow Cond","Arial Narrow",Arial,sans-serif`; cx.fillText(m.o, m.sx, m.sy + .5); }
     };
-    const ya = marcas.filter(m => t >= 1 || m.d <= meta + 2); ya.filter(m => !m.num).forEach(pone); ya.filter(m => m.num && !m.sig).reverse().forEach(pone); ya.filter(m => m.sig).forEach(pone);
+    const l = ven.filter(m => m.d <= largo + 25 || f === 1); l.filter(m => !m.num).forEach(pone); l.filter(m => m.num && !m.sig).reverse().forEach(pone); l.filter(m => m.sig).forEach(pone);
   }
-  function pintar(v, animar) {
-    cancelAnimationFrame(cuadro); if (!E.red || !v) return; W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return; dp = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * dp); cv.height = Math.round(H * dp);
-    C = { suelo: color('--m-suelo'), via: color('--m-via'), borde: color('--m-borde'), texto: color('--m-texto'), ruta: color('--ruta'), pasado: color('--pasado'), papel: color('--suelo'), tinta: color('--tinta'), amarillo: color('--amarillo'), negro: color('--negro') };
-    const P = v.paradas.filter(p => p.lat); if (!P.length) return; encuadrar(P); pintarFondo();
+  function pintar(v, nuevo) { // nuevo: otro viaje; se ve completo y la ruta se traza. Si no, se queda donde lo dejaste
+    if (!E.red || !v) return; const P = v.paradas.filter(p => p.lat); if (!P.length) return; if (!plano) { plano = Plano.crear(E.red, E.B); lam = plano.lamina(); } if (nuevo) { vuelo = null; soltar(false); } if (!medir()) return;
+    C = { suelo: color('--m-suelo'), via: color('--m-via'), borde: color('--m-borde'), casa: color('--m-casa'), num: color('--m-num'), txt: color('--m-texto'), ruta: color('--ruta'), pasado: color('--pasado'), papel: color('--suelo'), tinta: color('--tinta'), amarillo: color('--amarillo'), negro: color('--negro') };
     const sig = P.find(p => faltan(p).length), ini = E.base || v.ini, L = ini ? [ini, ...P] : P; let d = 0;
-    tramos = L.slice(1).map((p, i) => { const q = E.plan.camino(L[i], p).pts.map(z => punto({ lat: z[0], lng: z[1] })); let l = 0; for (let j = 1; j < q.length; j++) l += Math.hypot(q[j][0] - q[j - 1][0], q[j][1] - q[j - 1][1]); return { q, L: l, listo: !faltan(p).length }; });
-    marcas = P.map((p, i) => { const k = ini ? i : i - 1; if (k >= 0) d += tramos[k].L; const [x, y] = punto(p); return { id: p.id, o: p.o, x, y, d, listo: !faltan(p).length, sig: p === sig }; });
-    const puestos = []; for (const m of [...marcas.filter(m => m.sig), marcas[marcas.length - 1], ...marcas]) if (!m.listo && !m.num && !puestos.some(q => Math.hypot(q.x - m.x, q.y - m.y) < 25)) { m.num = true; puestos.push(m); }
-    if (!animar || quieto.matches) return dibujar(1, P);
-    const t0 = performance.now(), dur = 950, paso = t => { const f = Math.min(1, (t - t0) / dur); dibujar(1 - Math.pow(1 - f, 2.2), P); if (f < 1) cuadro = requestAnimationFrame(paso); }; cuadro = requestAnimationFrame(paso);
+    tramos = L.slice(1).map((p, i) => { const c = E.plan.camino(L[i], p), q = c.pts.map(z => [Plano.X(z[1]), Plano.Y(z[0])]); let l = 0; for (let j = 1; j < q.length; j++) l += Math.hypot(q[j][0] - q[j - 1][0], q[j][1] - q[j - 1][1]); return { q, L: l, listo: !faltan(p).length }; });
+    marcas = P.map((p, i) => { const k = ini ? i : i - 1; if (k >= 0) d += tramos[k].L; return { id: p.id, o: p.o, n: Plano.corto(p.nom), x: Plano.X(p.lng), y: Plano.Y(p.lat), d, listo: !faltan(p).length, sig: p === sig }; });
+    barrios = E.B ? E.B.barrios.map(b => { const x = Plano.X(b.p[1]), y = Plano.Y(b.p[0]); return { n: b.n, x, y, d: Math.min(...marcas.map(m => Math.hypot(m.x - x, m.y - y))) }; }).sort((a, b) => a.d - b.d) : [];
+    encuadrar(); if (!suelto || !vis) { vuelo = null; vis = { ...base }; } if (nuevo && !quieto.matches) traza = performance.now(); avisa(); pide();
   }
-  const toque = (x, y) => { let m = null; for (const k of marcas) { const d = Math.hypot(k.x - x, k.y - y); if (d < 28 && (!m || d < m.d)) m = { d, id: k.id }; } return m && m.id; };
-  return { pintar, toque };
+  cv.vista = () => ({ ...vis, base, suelto, W, H, paradas: marcas.map(m => [m.id, m.sx, m.sy, m.num]) }); // para las pruebas
+  return { pintar, acercar, todo };
 }
 
 let vias = null;
