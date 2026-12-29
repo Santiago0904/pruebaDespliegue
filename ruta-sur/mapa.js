@@ -1,5 +1,5 @@
 // Dibujos del mapa: el viaje completo (canvas, con zoom) y el croquis de la manzana (SVG).
-import { E, faltan } from './datos.js?v=5';
+import { E, faltan } from './datos.js?v=6';
 const { Plano } = window, ML = 110574, MG = 110970, CERCA = 5; // el mayor acercamiento, en píxeles por metro: ahí se leen los números de las casas
 const color = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');

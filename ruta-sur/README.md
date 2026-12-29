@@ -17,6 +17,8 @@ Guía de reparto para el sur de Armenia, Quindío. Lleva de una parada a la sigu
 - Recuerda la puerta exacta y las notas de cada dirección para la próxima vez.
 - Después de abrirla una vez, sigue funcionando sin señal de datos.
 
+Para probarla sin paquetes: https://santiago0904.github.io/pruebaDespliegue/ruta-sur/#prueba carga 20 inventados y `#vacio` los quita. La prueba no toca los viajes de verdad y se borra sola cuando llegan.
+
 Este repositorio no contiene datos de clientes.
 
 ## Diseño
@@ -45,6 +47,7 @@ El sistema visual es la señalización vial: **verde guía, amarillo previene, r
 | `buscador.js` | Interpreta direcciones como «La Fachada mz 10 casa 5» |
 | `direcciones.json` | Direcciones y coordenadas del sur de la ciudad |
 | `red.json` | Red de calles |
+| `prueba.json` | Paquetes inventados para la prueba |
 | `sw.js` | Copia para usarla sin señal |
 
 ## Fuentes

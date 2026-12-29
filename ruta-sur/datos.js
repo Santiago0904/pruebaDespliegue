@@ -20,7 +20,7 @@ export const E = {
   base: LS.get('base', null), jornada: LS.get('jornada', { ini: '08:00', fin: '18:00' }), actual: LS.get('actual', null),
   cargado: false, deshacer: null, donde: null, calc: null, enlace: '',
   B: null, red: null, plan: null, guiando: false,
-  cambio() { }, avisar() { }, horas() { },
+  cambio() { }, avisar() { }, horas() { }, alRecibir() { },
 };
 E.cargado = E.viajes.length > 0;
 
@@ -42,8 +42,9 @@ export function irAViaje(n) { E.actual = n; LS.set('actual', n); }
 
 /* ---------- mapa ---------- */
 let cargaMapa = null;
+const traer = f => fetch(f + '?v=6').then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 export function cargarMapa() {
-  return cargaMapa || (cargaMapa = Promise.all(['direcciones.json', 'red.json'].map(f => fetch(f + '?v=5').then(r => { if (!r.ok) throw new Error(f); return r.json(); }))).then(([d, c]) => {
+  return cargaMapa || (cargaMapa = Promise.all(['direcciones.json', 'red.json'].map(traer)).then(([d, c]) => {
     E.B = Buscador.crear(d); E.red = Guia.crearRed(c); E.plan = Plan.crear(E.red, LS.get('ritmo', {}), r => LS.set('ritmo', r));
   }).catch(e => { cargaMapa = null; throw e; }));
 }
@@ -142,6 +143,18 @@ export function dejarAhi(c) {
   E.deshacer = { ...copia, t: `El ${x.l.map(k => k.u || '????').join(', ')} se queda en ${x.p.nom}.`, c: '' }; guardarViajes(); E.cambio();
 }
 
+/* ---------- la prueba: paquetes inventados ---------- */
+// No se mezcla con lo de verdad: no entra si ya hay viajes reales y se borra sola cuando llegan.
+export const dePrueba = id => /^s\d{1,2}$/.test(id); // así se llaman los inventados; los reales llevan su serial
+export const esPrueba = v => paquetes(v).some(k => dePrueba(k.id));
+async function quitarPrueba() { // paquetes, marcas, notas y fotos de la prueba
+  quitar(new Set(todos().map(x => x.k.id).filter(dePrueba))); E.zona = E.zona.filter(z => !z.demo); aplicarZona();
+  for (const o of [E.servidor, E.pend, E.maleta]) for (const id in o) if (dePrueba(id)) delete o[id];
+  LS.set('viajes', E.viajes); LS.set('sueltos', E.sueltos); LS.set('zona', E.zona); LS.set('estado', E.servidor); LS.set('pend', E.pend); guardarMaleta(); E.deshacer = null; E.calc = null;
+  if (!E.viajes.length) { LS.set('maxn', 0); LS.set('lote', ''); irAViaje(null); }
+  try { const l = (await window.Fotos.lista()).filter(f => f.pk.every(dePrueba)); if (l.length) await window.Fotos.borrar(l); } catch { }
+}
+
 /* ---------- segunda vuelta ---------- */
 export function repasar(a, b) { // a: se vuelve a intentar; b: primero hay que aclarar la dirección
   if (!a.length && !b.length) return null;
@@ -205,7 +218,7 @@ function aplicarA(p) { // pone la puerta corregida y la nota; si se borran, vuel
 export const aplicarZona = () => E.viajes.forEach(v => v.paradas.forEach(aplicarA));
 export function guardarZona(p, c) {
   let z = enZona(p); const o = centro(p);
-  if (!z) E.zona.push(z = { id: 'z' + Math.round(o.lat * 1e5) + '-' + Math.round(-o.lng * 1e5), la: o.lat, lo: o.lng, nom: p.nom, dir: p.dir || p.bar || '' });
+  if (!z) E.zona.push(z = { id: 'z' + Math.round(o.lat * 1e5) + '-' + Math.round(-o.lng * 1e5), la: o.lat, lo: o.lng, nom: p.nom, dir: p.dir || p.bar || '', ...(p.pk && p.pk.length && p.pk.every(k => dePrueba(k.id)) ? { demo: 1 } : {}) });
   Object.assign(z, c, { h: new Date().toISOString() }); for (const k of ['nota', 'lat', 'lng']) if (!z[k]) delete z[k];
   const nada = !z.nota && !z.lat; if (nada) E.zona = E.zona.filter(x => x !== z); LS.set('zona', E.zona);
   if (!FUERA && db) { const r = db.doc('zona/' + z.id); (nada ? r.delete() : r.set({ ...z })).catch(() => E.avisar('No se guardó la nota. Revisa la señal.')); }
@@ -232,22 +245,27 @@ export async function armarEnlace() {
   if (FUERA || !E.viajes.length) return;
   try { const j = new TextEncoder().encode(JSON.stringify({ v: E.viajes, s: E.sueltos, z: E.zona, b: E.base })); E.enlace = PAGINA + (typeof CompressionStream === 'undefined' ? '#j=' + a64(j) : '#d=' + a64(await tubo(j, new CompressionStream('deflate-raw')))); const x = document.getElementById('aGps'); if (x) x.href = E.enlace; } catch { }
 }
-export async function recibirEnlace() {
-  const m = location.hash.match(/^#([dj])=(.+)$/); if (!m) return; const h = huella(m[2]), limpia = () => history.replaceState(null, '', location.pathname);
-  if (h === LS.get('lote', '') && (E.viajes.length || E.sueltos.length)) return limpia(); // el mismo enlace otra vez: se conserva lo que ya movió
+async function abrirLote(tipo, t) {
+  let u = de64(t);
+  if (tipo === 'd') {
+    if (typeof DecompressionStream !== 'undefined') u = await tubo(u, new DecompressionStream('deflate-raw'));
+    else { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); u = window.fflate.inflateSync(u); }
+  }
+  return JSON.parse(new TextDecoder().decode(u));
+}
+export async function recibirEnlace(hash = location.hash) { // #d= y #j= traen los viajes; #prueba carga los inventados y #vacio los quita
+  const m = hash.match(/^#(?:([dj])=(.+)|(prueba|vacio))$/); if (!m) return; const h = m[2] ? huella(m[2]) : '', limpia = () => { if (location.hash) history.replaceState(null, '', location.pathname); };
+  if (m[3] === 'vacio') { await quitarPrueba(); limpia(); E.alRecibir(); return E.avisar(E.viajes.length || E.sueltos.length ? 'Quité la prueba. Tus paquetes siguen igual.' : 'Listo. Quedó vacío y preparado.'); }
+  if (h && h === LS.get('lote', '') && (E.viajes.length || E.sueltos.length)) return limpia(); // el mismo enlace otra vez: se conserva lo que ya movió
   try {
-    let u = de64(m[2]);
-    if (m[1] === 'd') {
-      if (typeof DecompressionStream !== 'undefined') u = await tubo(u, new DecompressionStream('deflate-raw'));
-      else { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); u = window.fflate.inflateSync(u); }
-    }
-    const o = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(o.v)) throw 0;
-    const hay = new Set([...o.v.flatMap(paquetes), ...(o.s || [])].map(k => k.id)), falta = k => !est(k.id) && !hay.has(k.id); // lo que quedó sin entregar de antes no se pierde
-    const quedan = E.viajes.filter(v => !v.demo).flatMap(v => v.paradas.map(p => ({ ...p, pk: p.pk.filter(falta) })).filter(p => p.pk.length)), sin = E.sueltos.filter(k => !k.demo && falta(k));
+    const o = m[3] ? await traer('prueba.json') : await abrirLote(m[1], m[2]); if (!Array.isArray(o.v)) throw 0;
+    const llegan = [...o.v.flatMap(paquetes), ...(o.s || [])].map(k => k.id), hay = new Set(llegan), falta = k => !est(k.id) && !hay.has(k.id);
+    if (llegan.length && llegan.every(dePrueba) && todos().some(x => !dePrueba(x.k.id))) { limpia(); return E.avisar('Ya tienes cargados tus paquetes. La prueba no los toca.'); }
+    await quitarPrueba(); const quedan = E.viajes.flatMap(v => v.paradas.map(p => ({ ...p, pk: p.pk.filter(falta) })).filter(p => p.pk.length)), sin = E.sueltos.filter(falta); // lo que quedó sin entregar de antes no se pierde
     E.viajes = o.v; E.sueltos = [...(o.s || []), ...sin]; if (o.b) E.base = o.b; LS.set('maxn', Math.max(0, ...E.viajes.map(v => v.n)));
     if (quedan.length) { const n = otroN(); E.viajes.push({ n, nom: 'Quedaron de antes', dia: '', km: 0, paradas: quedan.map((p, i) => ({ ...p, id: 'q' + n + '-' + i, o: i + 1 })) }); }
-    unirZona(o.z); E.maleta = {}; guardarMaleta(); LS.set('viajes', E.viajes); LS.set('sueltos', E.sueltos); LS.set('base', E.base); LS.set('lote', h); irAViaje(null); E.deshacer = null; limpia();
-  } catch { E.avisar('Ese enlace llegó incompleto. Vuelve a abrirlo desde el chat.'); }
+    unirZona(o.z); E.maleta = {}; guardarMaleta(); LS.set('viajes', E.viajes); LS.set('sueltos', E.sueltos); LS.set('base', E.base); LS.set('lote', h); irAViaje(null); E.deshacer = null; limpia(); E.alRecibir();
+  } catch { E.avisar(m[3] ? 'No pude abrir la prueba. Revisa la señal y vuelve a intentar.' : 'Ese enlace llegó incompleto. Vuelve a abrirlo desde el chat.'); }
 }
 
 /* ---------- arranque ---------- */

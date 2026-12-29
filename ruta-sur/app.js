@@ -1,11 +1,11 @@
 // Pantallas y toques. Los datos y las reglas están en datos.js; aquí solo se dibuja y se responde.
-import { icono } from './iconos.js?v=5';
-import { mapaViaje, croquis } from './mapa.js?v=5';
+import { icono } from './iconos.js?v=6';
+import { mapaViaje, croquis } from './mapa.js?v=6';
 import {
   E, LS, FUERA, CAMARA, PAGINA, MOTIVOS, OTRAVEZ, PORLEER, NADA, est, paquetes, faltan, abierto, elegir, porLlevar, buscarParada, todos, otroViaje, irAViaje,
   cargarMapa, marcar, guardarMaleta, noCabe, deshacer, gruposDuda, opciones, aproximado, paradaDe, ubicar, dejarAhi, repasar, cerrarViaje,
-  calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, unirZona, conectar,
-} from './datos.js?v=5';
+  calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, unirZona, conectar, recibirEnlace, esPrueba,
+} from './datos.js?v=6';
 const { Guia, Plan, Fotos } = window;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,9 +87,9 @@ const hora2 = t => { const m = t ? Plan.hora(t, 5).match(/^([\d:]+)\s*(.*)$/) : 
 
 function pintarRuta() {
   const v = E.viajes.length ? elegir() : null, nada = !v; $('#mapaC').hidden = nada; $('#vRuta').classList.toggle('conruta', !nada);
-  if (nada) { $('#paradas').innerHTML = ''; $('#resumen').innerHTML = !E.cargado ? '<p class="tenue">Cargando tus viajes…</p>' : E.sueltos.length ? avisoDudas() : `<div class="vacio">${icono('ruta')}<h1>Aquí van a salir tus viajes</h1><p>${FUERA ? 'Abre esta página con el enlace que te da Claude en el chat. Tus viajes quedan guardados en este celular.' : 'Manda las fotos de las etiquetas en el chat. Cuando las lea, los viajes aparecen solos aquí.'}</p>${boton('tab', 'Probar una dirección', { ic: 'lupa', v: 'direccion', cl: 'lleno' })}</div>`; return; }
+  if (nada) { $('#paradas').innerHTML = ''; $('#resumen').innerHTML = !E.cargado ? '<p class="tenue">Cargando tus viajes…</p>' : E.sueltos.length ? avisoDudas() : `<div class="vacio">${icono('ruta')}<h1>Aquí van a salir tus viajes</h1><p>${FUERA ? 'Abre esta página con el enlace que te da Claude en el chat. Tus viajes quedan guardados en este celular.' : 'Manda las fotos de las etiquetas en el chat. Cuando las lea, los viajes aparecen solos aquí.'}</p>${FUERA ? boton('prueba', 'Probar con 20 paquetes', { ic: 'juega', cl: 'primario' }) : ''}${boton('tab', 'Buscar una dirección', { ic: 'lupa', v: 'direccion', cl: 'lleno' })}</div>`; return; }
   const pen = v.paradas.filter(p => faltan(p).length), sig = pen[0], ab = abierta === null ? '' : abierta, hechas = v.paradas.filter(p => !faltan(p).length), nq = paquetes(v).length, km = v.km ? ', ' + String(v.km).replace('.', ',') + ' km' : '';
-  $('#resumen').innerHTML = `<div><h1>${esc(v.nom)}</h1><p class="datos">${v.dia ? esc(v.dia) + '. ' : ''}${plural(nq, 'paquete', 'paquetes')} en ${plural(v.paradas.length, 'parada', 'paradas')}${km}</p></div>${v.nota ? nota(esc(v.nota)) : ''}${avisoDudas()}${acciones(v, pen)}`;
+  $('#resumen').innerHTML = `<div><h1>${esc(v.nom)}</h1><p class="datos">${v.dia ? esc(v.dia) + '. ' : ''}${plural(nq, 'paquete', 'paquetes')} en ${plural(v.paradas.length, 'parada', 'paradas')}${km}</p></div>${v.nota ? nota(esc(v.nota)) : ''}${avisoDudas()}${acciones(v, pen)}${FUERA && esPrueba(v) ? boton('vacio', 'Borrar la prueba', { cl: 'texto' }) : ''}`;
   const L = [...(verHechas ? hechas : []), ...pen], con = pen.filter(p => p.lat), tr = []; for (let i = 0; i < con.length; i += 9) tr.push(con.slice(i, i + 9));
   deslizar($('#paradas'), () => {
     $('#paradas').innerHTML = `${hechas.length && pen.length ? `<div class="hechas"><button data-a="verhechas" aria-expanded="${verHechas}">${icono('si')}<span>${plural(hechas.length, 'parada lista', 'paradas listas')}</span>${icono(verHechas ? 'x' : 'abre')}</button></div>` : ''}<ol class="linea">${(pen.length ? L : v.paradas).map((p, i, l) => fila(p, { sig: p === sig, abre: p.id === ab, pri: !i, ult: i === l.length - 1 })).join('')}</ol>${tr.length ? `<div class="masdos"><p class="tenue chico">Si prefieres otra app</p>${tr.map(t => `<a class="btn lleno" href="${enRuta(t)}" ${ext}>Paradas ${t[0].o} a ${t[t.length - 1].o} en Google Maps</a>`).join('')}</div>` : ''}`;
@@ -269,7 +269,8 @@ async function abrirGuia(sim, primero) {
   if (capa) { capa = ''; $('#capa').classList.remove('si'); $('#capa').inert = true; document.body.classList.remove('fijo'); } else if (FUERA) history.pushState({ rs: 1 }, ''); // el gesto de volver no debe sacarlo de la guía
   const mem = {}, real = !sim, otro = () => otroViaje(v); aplicarZona(); quietoFondo(true); E.guiando = true; E.deshacer = null; pintarRecado();
   guia = Guia.abrir({
-    icono, red: E.red, B: E.B, plan: E.plan, sim, paradas: v.paradas, primero, titulo: v.nom, motivos: MOTIVOS, base: E.base || v.ini, inicio: v.ini || E.base || v.paradas[0], sig: () => (otro() || {}).n || null,
+    icono, red: E.red, B: E.B, plan: esPrueba(v) ? { ...E.plan, llegada() { }, entrega() { } } : E.plan, // la prueba no enseña tiempos
+    sim, paradas: v.paradas, primero, titulo: v.nom, motivos: MOTIVOS, base: E.base || v.ini, inicio: v.ini || E.base || v.paradas[0], sig: () => (otro() || {}).n || null,
     est: id => real ? est(id) : mem[id], marcar: (ids, e, m) => { if (real) marcar(ids, e, m); else ids.forEach(id => { if (e) mem[id] = { e, m }; else delete mem[id]; }); },
     foto: real ? (CAMARA ? tomar : null) : (ids, p, q, listo) => listo(true), // en la simulación no se abre la cámara
     puerta: real && !FUERA ? null : (p, q, listo) => listo(real ? ponerPuerta(p, q) : 'En la ruta real guarda aquí el punto exacto donde estás parado.'), nota: (p, listo) => pedirNota(p, listo),
@@ -301,7 +302,7 @@ const HAZ = {
     if (hoja.open) cerrarHoja(); Guia.despertar(); abrirGuia(false, b.dataset.id); // el iPhone solo deja hablar si empieza con un toque
   },
   acercar: () => mapa && mapa.acercar(2.2), alejar: () => mapa && mapa.acercar(1 / 2.2), vertodo: () => mapa && mapa.todo(),
-  simular: () => { Guia.despertar(); abrirGuia(true); },
+  simular: () => { Guia.despertar(); abrirGuia(true); }, prueba: () => recibirEnlace('#prueba').then(pintar), vacio: () => recibirEnlace('#vacio').then(() => { abierta = null; pintar(); scrollTo(0, 0); }),
   abrir: b => abrirParada(b.dataset.id), verhechas: () => { verHechas = !verHechas; pintarRuta(); },
   paq: b => marcar([b.dataset.id], est(b.dataset.id) ? null : 'ok'),
   todo: b => { const l = faltan(buscarParada(b.dataset.id)).map(k => k.id); abierta = null; marcar(l, 'ok'); aSiguiente(); },
@@ -348,5 +349,5 @@ $('#bAjustes').innerHTML = icono('ajustes'); $('#bAcerca').innerHTML = icono('ma
 [['#tRuta', 'ruta', 'Ruta'], ['#tPaq', 'paquete', 'Paquetes'], ['#tDir', 'lupa', 'Direcciones']].forEach(([s, i, t]) => { $(s).innerHTML = icono(i) + `<span>${t}</span>`; });
 E.cambio = pintar; E.avisar = avisar; E.horas = ponerHoras; pintar();
 cargarMapa().then(() => { aplicarZona(); if (tab === 'ruta') pintarRuta(); }).catch(() => { $('#mapaC').classList.remove('carga'); avisar('No pude abrir el mapa. Revisa la señal y vuelve a abrir la página.'); });
-if (CAMARA) Fotos.lista().then(l => { fotos = l; if (l.length) pintar(); }).catch(() => { });
+const cargarFotos = () => { if (CAMARA) Fotos.lista().then(l => { const cambia = l.length || fotos.length; fotos = l; if (cambia) pintar(); }).catch(() => { }); }; cargarFotos(); E.alRecibir = cargarFotos;
 conectar(() => { if (tab === 'direccion') pintarDir(); });
