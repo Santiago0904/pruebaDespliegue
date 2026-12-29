@@ -163,56 +163,21 @@
   function campana() { if (!AC || AC.state !== 'running') return false; try { const t = AC.currentTime; [[880, 0], [1175, .11]].forEach(([f, q]) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + q); g.gain.linearRampToValueAtTime(.16, t + q + .02); g.gain.exponentialRampToValueAtTime(.001, t + q + .2); o.connect(g).connect(AC.destination); o.start(t + q); o.stop(t + q + .22); }); return true; } catch { return false; } }
 
   /* ================= pantalla ================= */
-  const CSS = `
-#guia{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--papel);color:var(--tinta);overflow:hidden}
-#guia .g-top{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:#1747c9;color:#fff;padding:12px 12px 12px 16px;padding-top:max(12px,env(safe-area-inset-top,0px));min-height:98px}
-#guia .g-top svg{width:60px;height:60px;display:block}
-#guia .g-top b{display:block;font-size:34px;line-height:1;font-weight:800;white-space:nowrap}#guia .g-top b.m{font-size:27px}
-#guia .g-top span{display:block;font-size:18px;font-weight:600;line-height:1.2;margin-top:4px}
-#guia .g-x{width:48px;height:48px;border-radius:50%;border:2px solid #ffffff90;background:none;color:#fff;font-size:22px;font-weight:800;line-height:1}
-#guia .g-mapa{position:relative;flex:1;min-height:0;background:var(--g-suelo);overflow:hidden}
-#guia canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#guia .g-lado{position:absolute;right:10px;top:10px;display:grid;gap:8px}
-#guia.para .g-lado [data-g=todo],#guia.para .g-lado [data-g=bolsillo]{display:none}
-#guia .g-lado button{min-width:58px;min-height:48px;padding:6px 10px;border:2px solid var(--tinta);border-radius:12px;background:var(--papel);color:var(--tinta);font-weight:800;font-size:15px}
-#guia .g-lado button[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
-#guia .g-sim{position:absolute;left:10px;bottom:12px;display:flex;align-items:center;gap:0;border:2px solid var(--tinta);border-radius:12px;overflow:hidden;background:var(--papel)}
-#guia .g-sim button{min-height:44px;min-width:46px;border:0;background:none;color:var(--tinta);font-weight:800;font-size:15px;padding:4px 10px}
-#guia .g-sim button[aria-pressed=true]{background:var(--ya);color:var(--sobreya)}
-#guia .g-gps{position:absolute;left:12px;right:80px;bottom:12px;background:var(--papel);border:2px solid var(--ya);border-radius:12px;padding:8px 12px;font-weight:600;font-size:15px}
-#guia .g-bajo{border-top:3px solid var(--tinta);padding:12px 16px;padding-bottom:max(14px,env(safe-area-inset-bottom,0px));background:var(--papel);max-height:62%;overflow:auto}
-#guia .g-prox{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
-#guia .g-prox .bola,#guia .g-llega .bola{width:44px;height:44px;font-size:19px;background:var(--ya);color:var(--sobreya)}
-#guia .g-prox b{display:block;font-size:18px;line-height:1.15;font-weight:800}
-#guia .g-prox small{display:block;font-size:15px;color:var(--suave);line-height:1.25}
-#guia .g-prox .b{min-height:46px;padding:6px 12px;font-size:15px}
-#guia .g-llega{display:grid;gap:10px}
-#guia .g-llega h2{font-size:23px;line-height:1.1;font-weight:800;margin:0}
-#guia .g-barra{height:7px;border-radius:4px;background:var(--linea);margin-top:12px;overflow:hidden}#guia .g-barra i{display:block;height:100%;background:var(--ya)}
-#guia .g-desh{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;background:var(--caja);border-radius:10px;padding:4px 4px 4px 12px}#guia .g-desh .b{min-height:44px;padding:4px 12px;font-size:15px}
-#guia .g-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#guia .g-fila .b{min-height:60px;padding:4px 14px;font-size:15px}#guia .g-fila .paq{grid-template-columns:auto minmax(0,1fr)}
-#guia .g-llega .chicos .b{min-height:46px;font-size:15px;padding:4px 8px}#guia .g-llega .chicos.tenue .b{border-color:var(--linea)}
-#guia .g-acc{position:sticky;bottom:-14px;display:grid;gap:8px;margin-inline:-16px;padding:8px 16px;background:var(--papel)}
-#guia .g-hora{margin-top:8px;min-height:22px;font-size:15px;color:var(--suave);display:flex;justify-content:space-between;gap:12px}#guia .g-hora b{color:var(--tinta);font-weight:800;white-space:nowrap}
-#guia .g-negro{position:absolute;inset:0;z-index:5;background:#000;color:#8d8d8d;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:24px 20px max(34px,env(safe-area-inset-bottom,0px));font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none}
-#guia .g-negro .g-nt{font-size:28px;font-weight:800;line-height:1.2;color:#cfcfcf;margin-bottom:auto;padding-top:30px}
-#guia .g-riel{position:relative;height:68px;border:2px solid #5a5a5a;border-radius:34px;display:grid;place-items:center;font-weight:600;touch-action:none}
-#guia .g-riel i{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:#cfcfcf;color:#000;display:grid;place-items:center;font-style:normal;font-size:34px;font-weight:800;line-height:1;padding-bottom:4px}
-@media (orientation:landscape) and (max-height:480px){#guia .g-lado{grid-template-columns:1fr 1fr}#guia{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr}#guia .g-mapa{grid-row:1/3;grid-column:1}#guia .g-top{grid-column:2}#guia .g-bajo{max-height:none;border-top:0;border-left:3px solid var(--tinta)}}`;
-
   function abrir(op) {
     // op: {red, B (buscador), plan (tiempos), paradas, sim, inicio, est(id), marcar(ids,e,m), motivos, cerrar(), sig() (viaje siguiente), base, titulo,
     //      foto(ids,p,donde,listo), puerta(p,donde,listo), nota(p,listo), alTerminar(), fotos() y mandarFotos(listo)}
-    if (!document.getElementById('guia-css')) { const s = document.createElement('style'); s.id = 'guia-css'; s.textContent = CSS; document.head.appendChild(s); }
-    const G = document.createElement('div'); G.id = 'guia'; G.setAttribute('role', 'dialog'); G.setAttribute('aria-label', 'Guía de la ruta');
-    G.innerHTML = `<div class="g-top"><div class="g-f"></div><div><b class="g-d"></b><span class="g-t"></span></div><button class="g-x" data-g="salir" aria-label="Cerrar la guía">✕</button></div>
-<div class="g-mapa"><canvas></canvas>${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulación"><button data-g="pausa">Pausa</button><button data-g="vel" data-v="1">1×</button><button data-g="vel" data-v="4">4×</button><button data-g="vel" data-v="10">10×</button><button data-g="salta" aria-label="Saltar a la llegada">Saltar</button></div>' : ''}<div class="g-lado"><button data-g="todo" aria-pressed="false">Ver todo</button><button data-g="voz" aria-pressed="true">Voz</button><button data-g="repite">Repetir</button><button data-g="bolsillo">Bolsillo</button></div><div class="g-gps" hidden></div></div><div class="g-bajo"></div><div class="g-negro" hidden><p class="g-nt"></p><p>Modo bolsillo: la voz sigue y la pantalla no responde a roces.</p><p>Dos toques: repetir la instrucción.</p><div class="g-riel"><i>›</i><span>Desliza para salir</span></div></div>`;
+    const G = document.createElement('div'); G.id = 'guia'; G.setAttribute('role', 'dialog'); G.setAttribute('aria-label', 'Guía de la ruta'); G.setAttribute('aria-modal', 'true'); G.tabIndex = -1;
+    const ic = op.icono || (() => ''), ctl = (g, i, t, mas = '') => `<button class="g-ctl" data-g="${g}" ${mas}>${ic(i)}<span>${t}</span></button>`, btn = (g, t, cl = '', i = '', mas = '') => `<button class="btn ${cl}" data-g="${g}" ${mas}>${i ? ic(i) : ''}<span>${t}</span></button>`;
+    G.innerHTML = `<div class="g-mapa"><canvas></canvas><div class="g-top"><div class="g-f"></div><div><b class="g-d"></b><span class="g-t"></span></div></div><div class="g-luego" hidden></div>
+${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulación"><button data-g="pausa">Pausa</button><button data-g="vel" data-v="1">1×</button><button data-g="vel" data-v="4">4×</button><button data-g="vel" data-v="10">10×</button><button data-g="salta" aria-label="Saltar al próximo giro">Saltar</button></div>' : ''}${ctl('salir', 'x', 'Salir').replace('g-ctl', 'g-ctl g-salir')}
+<div class="g-lado">${ctl('todo', 'mapa', 'Mapa', 'aria-pressed="false"')}${ctl('voz', 'voz', 'Voz', 'aria-pressed="true"')}${ctl('repite', 'repite', 'Repetir')}${ctl('bolsillo', 'bolsillo', 'Bolsillo')}</div><div class="g-gps" role="status" hidden></div></div><div class="g-bajo"></div>
+<div class="g-negro" hidden><p class="g-nt"></p><p>Modo bolsillo: la voz sigue y la pantalla no responde a roces.</p><p>Dos toques: repetir la instrucción.</p><div class="g-riel"><i>${ic('entra')}</i><span>Desliza para salir</span></div></div>`;
     document.body.appendChild(G); const antes = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     const $ = s => G.querySelector(s), cv = $('canvas'), cx = cv.getContext('2d'), red = op.red;
     const P = op.paradas, faltan = p => p.pk.filter(k => !op.est(k.id)), total = P.reduce((t, p) => t + p.pk.length, 0);
     let i = -1, cam = null, fase = 'inicio', pos = null, v = 0, d = 0, dObj = 0, tFix = 0, fuera = 0, vista = null, factor = 1, pausa = false, voz = true, todo = false, dichos = new Set(), viva = true, motivo = false, ultimaAuto = null, tramos = null, wl = null, watch = null, bolsillo = false, alReves = 0, quieto = 0, mudo = 0, salida = 0, recorrido = 0, primero = op.primero, tSale = 0, tPlan = 0, tLlega = 0, sugerida = null, cierre = null, aviso2 = '';
     const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim() || '#888';
-    let C = {}; const colores = () => C = { suelo: col('--g-suelo'), via: col('--g-via'), borde: col('--g-borde'), casa: col('--g-casa'), num: col('--g-num'), txt: col('--tinta'), ruta: col('--g-ruta'), pas: col('--g-pasado'), ya: col('--ya'), papel: col('--papel'), mz: col('--azultxt') }; colores();
+    let C = {}; const colores = () => C = { suelo: col('--m-suelo'), via: col('--m-via'), borde: col('--m-borde'), casa: col('--m-casa'), num: col('--m-num'), txt: col('--m-texto'), tinta: col('--tinta'), ruta: col('--ruta'), pas: col('--pasado'), ya: col('--amarillo'), negro: col('--negro'), papel: col('--suelo') }; colores(); addEventListener('tema', colores);
 
     /* ---- voz ---- */
     const S = window.speechSynthesis; let vz = null; const eligeVoz = () => { try { const l = S.getVoices().filter(x => /^es/i.test(x.lang)); vz = l.find(x => /es[-_](CO|MX|US|419)/i.test(x.lang)) || l[0] || null; } catch { } }; if (S) { eligeVoz(); try { S.addEventListener('voiceschanged', eligeVoz); } catch { } }
@@ -254,7 +219,7 @@
     }
     function resumen() { if (fase === 'llegada') return i < 0 ? 'Carga el viaje ' + op.sig() + '.' : 'Estás en la parada ' + P[i].o + ': ' + hablado(P[i].nom) + '. ' + faltan(P[i]).map(k => 'Paquete ' + digitos(k.u) + ', para ' + k.nom).join('. ') + '.' + tuNota(P[i]); if (fase === 'fin') return 'Ruta terminada.'; return cam ? (P[i] ? 'Vas para la parada ' + P[i].o + ', ' + hablado(P[i].nom) + '. ' : '') + proximo() : 'Todavía estoy buscando tu ubicación.'; }
     function ponerBolsillo(si) { bolsillo = si; $('.g-negro').hidden = !si; if (si) { pintarNegro(); di('Modo bolsillo. Guarda el celular y sigue la voz. Para salir, desliza abajo.', true); } }
-    function pintarNegro() { if (bolsillo === true) $('.g-nt').textContent = fase === 'llegada' ? 'Llegaste. Desliza para ver qué entregar.' : $('.g-d').textContent + '. ' + $('.g-t').textContent; }
+    function pintarNegro() { if (bolsillo === true) { const t = fase === 'llegada' ? 'Llegaste. Desliza para ver qué entregar.' : $('.g-d').textContent + '. ' + $('.g-t').textContent, n = $('.g-nt'); if (n.textContent !== t) n.textContent = t; } }
     function vecinas(p) { // entre qué casas queda
       if (!op.B || p.tipo === 'conjunto') return ''; for (const m of op.B.alrededor(p.lat, p.lng, 20)) { const yo = m.l.find(c => op.B.metros(c.lat, c.lng, p.lat, p.lng) < 3); if (!yo) continue; const o = m.l.filter(c => c !== yo && /^\d+$/.test(c.c) && op.B.metros(c.lat, c.lng, p.lat, p.lng) < 14).sort((a, b) => op.B.metros(a.lat, a.lng, p.lat, p.lng) - op.B.metros(b.lat, b.lng, p.lat, p.lng)).slice(0, 2).map(c => +c.c).sort((a, b) => a - b); return o.length === 2 ? ' Queda entre la ' + o[0] + ' y la ' + o[1] + '.' : o.length ? ' Queda al lado de la ' + o[0] + '.' : ''; } return '';
     }
@@ -294,38 +259,45 @@
     }
 
     /* ---- panel de abajo ---- */
+    let faseVista = '';
     function pintarBajo() {
       G.classList.toggle('para', fase === 'llegada' || fase === 'fin');
-      const c = $('.g-bajo'), hechos = P.reduce((t, p) => t + p.pk.length - faltan(p).length, 0), barra = `<div class="g-barra" role="img" aria-label="${hechos} de ${total} paquetes"><i style="width:${100 * hechos / total}%"></i></div>`, sg = op.sig();
+      const c = $('.g-bajo'), hechos = P.reduce((t, p) => t + p.pk.length - faltan(p).length, 0), barra = `<div class="barra" role="img" aria-label="${hechos} de ${total} paquetes"><i style="width:${100 * hechos / total}%"></i></div>`, sg = op.sig(), entra = faseVista !== fase + i ? 'g-entra' : ''; faseVista = fase + i;
       if (fase === 'fin') {
         const { ok, no, conf, r } = cierre, nf = op.fotos ? op.fotos() : 0;
-        c.innerHTML = `<div class="g-llega"><h2>Ruta terminada</h2><p>${ok} de ${total} entregados${no ? ', ' + no + ' sin entregar' : ''}. Recorriste ${larga(recorrido)}.</p>${corregir()}${r.vuelta ? `<p class="nota">${r.vuelta === 1 ? '1 paquete pasa' : r.vuelta + ' paquetes pasan'} a la segunda vuelta${r.viaje ? ', que es el viaje ' + esc(r.viaje) : ''}.</p>` : ''}${r.revisar ? `<p class="nota">${r.revisar === 1 ? '1 paquete queda' : r.revisar + ' paquetes quedan'} en direcciones por revisar.</p>` : ''}${conf.length ? `<p class="nota">Avanzaste sin confirmar ${conf.length === 1 ? 'un paquete' : conf.length + ' paquetes'}: ${conf.map(k => esc(k.u)).join(', ')}.</p><button class="b y g" data-g="conf">Sí, ${conf.length === 1 ? 'lo entregué' : 'los entregué todos'}</button>` : ''}${nf ? `<button class="b ${conf.length ? '' : 'y'} g" data-g="fotos">Guardar ${nf === 1 ? 'la foto' : 'las ' + nf + ' fotos'}</button>` : ''}${sg && op.base ? `<button class="b p g" data-g="base">Volver a cargar el viaje ${esc(sg)}</button>` : ''}<button class="b" data-g="salir">Cerrar</button></div>`; return;
+        c.innerHTML = `<div class="g-llega ${entra}"><h2>Ruta terminada</h2><p>${ok} de ${total} entregados${no ? ', ' + no + ' sin entregar' : ''}. Recorriste ${larga(recorrido)}.</p>${corregir()}${r.vuelta ? `<p class="nota">${r.vuelta === 1 ? '1 paquete pasa' : r.vuelta + ' paquetes pasan'} a la segunda vuelta${r.viaje ? ', que es el viaje ' + esc(r.viaje) : ''}.</p>` : ''}${r.revisar ? `<p class="nota cuidado">${r.revisar === 1 ? '1 paquete queda' : r.revisar + ' paquetes quedan'} en direcciones por revisar.</p>` : ''}${conf.length ? `<p class="nota cuidado">Avanzaste sin confirmar ${conf.length === 1 ? 'un paquete' : conf.length + ' paquetes'}: ${conf.map(k => esc(k.u)).join(', ')}.</p>${btn('conf', 'Sí, ' + (conf.length === 1 ? 'lo entregué' : 'los entregué todos'), 'primario', 'si')}` : ''}${nf ? btn('fotos', 'Guardar ' + (nf === 1 ? 'la foto' : 'las ' + nf + ' fotos'), conf.length ? 'lleno' : 'primario', 'comparte') : ''}${sg && op.base ? btn('base', 'Volver a cargar el viaje ' + esc(sg), nf || conf.length ? 'lleno' : 'primario', 'navega') : ''}${btn('salir', 'Cerrar', 'lleno')}</div>`; return;
       }
-      if (fase === 'inicio') { c.innerHTML = '<p><b>Buscando tu ubicación…</b></p><p>Si el iPhone pregunta, toca «Permitir».</p>'; return; }
-      if (i < 0) { c.innerHTML = fase === 'llegada' ? `<div class="g-llega"><h2>Carga el viaje ${esc(sg)}</h2><button class="b y g" data-g="otro">Ver qué empacar</button></div>` : `<div class="g-prox"><span class="bola">↺</span><span><b>Vuelves a cargar</b><small>Viaje ${esc(sg)}</small></span><button class="b" data-g="llegue">Ya llegué</button></div>`; return; }
+      if (fase === 'inicio') { c.innerHTML = '<div class="g-llega"><h2>Buscando tu ubicación</h2><p>Si el iPhone pregunta, toca «Permitir».</p></div>'; return; }
+      if (i < 0) { c.innerHTML = fase === 'llegada' ? `<div class="g-llega ${entra}"><h2>Carga el viaje ${esc(sg)}</h2>${btn('otro', 'Ver qué empacar', 'primario', 'maleta')}</div>` : `<div class="g-prox"><span class="nodo">↺</span><span><b>Vuelves a cargar</b><small>Viaje ${esc(sg)}</small></span>${btn('llegue', 'Ya llegué')}</div>`; return; }
       const p = P[i], f = faltan(p);
       if (fase === 'llegada') {
-        const una = f.length === 1, cuerpo = k => `<div class="paq"><span class="num">${esc(k.u || '????')}</span><span><span>${esc(k.nom)}</span>${k.uni ? `<em>${esc(k.uni)}</em>` : ''}${k.cob ? `<em> Cobrar ${esc(k.cob)}</em>` : ''}</span></div>`;
-        c.innerHTML = `<div class="g-llega"><div class="g-prox"><span class="bola">${p.o}</span><span><b>${esc(p.nom)}</b><small>${esc(p.dir || p.bar || '')}</small></span><span></span></div>${aviso2 ? `<p class="nota" role="status">${esc(aviso2)}</p>` : ''}${p.duda ? `<p class="nota"><b>Punto aproximado.</b> ${esc(p.duda)}</p>` : ''}${p.nota ? `<p class="nota">${esc(p.nota)}</p>` : ''}${p.zn ? `<p class="nota"><b>Tu nota:</b> ${esc(p.zn)}</p>` : ''}${motivo
-          ? `<p><b>¿Qué pasó${una ? '' : ' con ' + (f.length === p.pk.length ? 'los ' + f.length : 'los que faltan')}?</b></p><div class="motivos">${op.motivos.map((m, j) => `<button class="b" data-g="motivo" data-v="${j}">${esc(m)}</button>`).join('')}<button class="b" data-g="nomot">Volver</button></div>`
-          : `<div class="lista-paq">${f.map(k => `<div class="g-fila">${cuerpo(k)}${una || !op.foto ? '' : `<button class="b" data-g="foto" data-id="${esc(k.id)}" aria-label="Foto solo del ${esc(k.u)}">Foto</button>`}</div>`).join('')}</div>
-<div class="g-acc"><button class="b y g" data-g="${op.foto ? 'foto' : 'ok'}">${op.foto ? (una ? 'Tomar foto y seguir' : 'Una foto para los ' + f.length + ' y seguir') : una ? 'Entregado, seguir' : 'Entregué los ' + f.length + ', seguir'}</button>
-<div class="${op.foto ? 'dos' : 'tramos'} chicos" style="margin:0">${op.foto ? `<button class="b" data-g="ok">${una ? 'Entregado' : 'Entregados'} sin foto</button>` : ''}<button class="b" data-g="no">No se pudo${op.foto ? '' : ' entregar'}</button></div></div>
-${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">La puerta es aquí</button><button class="b" data-g="nota">${p.zn ? 'Cambiar nota' : 'Agregar nota'}</button></div>` : ''}`}</div>`; return;
+        const una = f.length === 1, cuerpo = k => `<div class="paq"><span class="num">${esc(k.u || '????')}</span><span class="quien"><span>${esc(k.nom)}</span>${k.uni ? `<em>${esc(k.uni)}</em>` : ''}${k.cob ? `<em>Cobrar ${esc(k.cob)}</em>` : ''}</span></div>`;
+        c.innerHTML = `<div class="g-llega ${entra}"><div class="g-prox"><span class="nodo">${p.o}</span><span><b>${esc(p.nom)}</b><small>${esc((p.dir || p.bar || '').replace(/^Barrio /, ''))}</small></span><span></span></div>${aviso2 ? `<p class="nota" role="status">${esc(aviso2)}</p>` : ''}${p.duda ? `<p class="nota cuidado"><b>Punto aproximado.</b> ${esc(p.duda)}</p>` : ''}${p.nota ? `<p class="nota">${esc(p.nota)}</p>` : ''}${p.zn ? `<p class="nota"><b>Tu nota:</b> ${esc(p.zn)}</p>` : ''}${motivo
+          ? `<div class="motivos"><h2>¿Qué pasó${una ? '' : ' con ' + (f.length === p.pk.length ? 'los ' + f.length : 'los que faltan')}?</h2>${op.motivos.map((m, j) => btn('motivo', esc(m), 'lleno', '', `data-v="${j}"`)).join('')}${btn('nomot', 'Volver', 'texto')}</div>`
+          : `<div>${f.map(k => `<div class="fpaq">${cuerpo(k)}${una || !op.foto ? '' : btn('foto', 'Foto', '', '', `data-id="${esc(k.id)}" aria-label="Foto solo del ${esc(k.u)}"`)}</div>`).join('')}</div>
+<div class="g-acc">${op.foto ? btn('foto', una ? 'Tomar foto y seguir' : 'Una foto para los ' + f.length + ' y seguir', 'primario', 'camara') : btn('ok', una ? 'Entregado, seguir' : 'Entregué los ' + f.length + ', seguir', 'primario', 'si')}
+<div class="${op.foto ? 'dos' : 'pila'}">${op.foto ? btn('ok', (una ? 'Entregado' : 'Entregados') + ' sin foto') : ''}${btn('no', 'No se pudo' + (op.foto ? '' : ' entregar'))}</div></div>
+${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', 'puerta')}${btn('nota', p.zn ? 'Cambiar nota' : 'Agregar nota', 'texto', 'nota')}</div>` : ''}`}</div>`; return;
       }
-      c.innerHTML = `<div class="g-prox"><span class="bola">${p.o}</span><span><b>${esc(p.nom)}</b><small>${f.length === 1 ? '<span class="num">' + esc(f[0].u || '????') + '</span> ' + esc(f[0].nom) : f.length + ' paquetes: <span class="num">' + f.slice(0, 5).map(k => esc(k.u || '????')).join(' ') + (f.length > 5 ? '…' : '') + '</span>'}</small></span><button class="b" data-g="llegue">Ya llegué</button></div>${barra}${op.plan ? '<p class="g-hora"></p>' : ''}${corregir()}${ultimaAuto ? `<div class="g-desh"><span>Seguí solo. Parada ${ultimaAuto.p.o} queda por confirmar.</span><button class="b" data-g="desh">Volver a ella</button></div>` : ''}`; pintarHora();
+      c.innerHTML = `<div class="${entra}"><div class="g-prox"><span class="nodo">${p.o}</span><span><b>${esc(p.nom)}</b><small>${f.length === 1 ? '<span class="num">' + esc(f[0].u || '????') + '</span> ' + esc(f[0].nom) : f.length + ' paquetes: <span class="num">' + f.slice(0, 5).map(k => esc(k.u || '????')).join(' ') + (f.length > 5 ? '…' : '') + '</span>'}</small></span>${btn('llegue', 'Ya llegué')}</div>${barra}${op.plan ? '<p class="g-hora"></p>' : ''}${corregir()}${ultimaAuto ? `<div class="g-desh"><span>Seguí solo. Parada ${ultimaAuto.p.o} queda por confirmar.</span>${btn('desh', 'Volver a ella')}</div>` : ''}</div>`; pintarHora();
     }
-    const corregir = () => sugerida ? `<div class="g-desh"><span>Entregaste a ${larga(sugerida.m)} del punto del mapa en ${esc(sugerida.p.nom)}.</span><button class="b" data-g="corrige">Corregirlo</button></div>` : '';
+    const corregir = () => sugerida ? `<div class="g-desh"><span>Entregaste a ${larga(sugerida.m)} del punto del mapa en ${esc(sugerida.p.nom)}.</span>${btn('corrige', 'Corregirlo')}</div>` : '';
     function pintarHora() { // a qué hora llega a esta parada y a qué hora termina el viaje
       const x = $('.g-hora'); if (!x || !cam || i < 0 || fase !== 'ruta' || !op.plan.tiene(op.plan.pares(resto(), P[i]))) return; const t = Date.now() + cam.t * (1 - Math.min(1, d / cam.m)) * op.plan.via() * 1000, p = P[i], fin = op.plan.horas(resto(), p, t + op.plan.atender(p, faltan(p).length) * 1000).fin;
       const h = `<span>Llegas <b>${esc(op.plan.hora(t))}</b></span><span>Terminas <b>${esc(op.plan.hora(fin, 5))}</b></span>`; if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; }
     }
-    function pintarArriba() {
-      const f = $('.g-f'), a = $('.g-d'), b = $('.g-t'); let fl, da, tx;
-      if (fase === 'ruta' && cam) { const g = cam.giros.find(x => x.d > d + 1) || cam.giros[cam.giros.length - 1], m = Math.max(0, g.d - d); fl = flecha(m > 700 && g.t !== 'fin' ? null : g); da = larga(m); tx = (m > 700 && g.t !== 'fin' ? 'Sigue derecho' : frase(g)) + (g.t === 'fin' && g.lado ? ', queda ' + g.lado : g.calle && m <= 700 ? ' por ' + g.calle : ''); if (i < 0 && g.t === 'fin') tx = 'Llegas al punto de carga'; }
-      else if (fase === 'llegada') { fl = flecha({ t: 'fin' }); da = i < 0 ? 'Llegaste' : 'Parada ' + P[i].o + deTantas(); tx = i < 0 ? '' : P[i].nom; }
+    function pintarArriba() { // la señal: qué hacer, a cuánto y por dónde
+      const f = $('.g-f'), a = $('.g-d'), b = $('.g-t'), lu = $('.g-luego'); let fl, da, tx, sg = null;
+      if (fase === 'ruta' && cam) {
+        const k = cam.giros.findIndex(x => x.d > d + 1), g = cam.giros[k] || cam.giros[cam.giros.length - 1], m = Math.max(0, g.d - d), lejos = m > 700 && g.t !== 'fin', q = k >= 0 && cam.giros[k + 1];
+        fl = flecha(lejos ? null : g); da = larga(m); tx = (lejos ? 'Sigue derecho' : frase(g)) + (g.t === 'fin' && g.lado ? ', queda ' + g.lado : g.calle && !lejos ? ' por ' + g.calle : ''); if (i < 0 && g.t === 'fin') tx = 'Llegas al punto de carga';
+        if (q && !lejos && m < 420 && q.d - (g.df || g.d) < 140) sg = q;
+      }
+      else if (fase === 'llegada') { const u = cam && cam.giros[cam.giros.length - 1]; fl = flecha({ t: 'fin' }); da = 'Llegaste'; tx = i < 0 ? 'Punto de carga' : u && u.lado ? 'Queda ' + u.lado.replace('a la', 'a tu') : P[i].tipo === 'conjunto' ? 'Busca la portería' : P[i].nom; }
       else if (fase === 'fin') { fl = flecha({ t: 'fin' }); da = 'Listo'; tx = op.titulo || ''; } else { fl = flecha(); da = 'Un momento'; tx = 'Ubicándote en el mapa'; }
-      if (f.dataset.k !== fl) { f.innerHTML = fl; f.dataset.k = fl; } if (a.textContent !== da) { a.textContent = da; a.className = 'g-d' + (fase === 'ruta' ? '' : ' m'); } if (b.textContent !== tx) b.textContent = tx; pintarNegro();
+      if (f.dataset.k !== fl) { const primera = !f.dataset.k; f.innerHTML = fl; f.dataset.k = fl; if (!primera) { const s = $('.g-top'); s.classList.remove('g-cambia'); s.offsetWidth; s.classList.add('g-cambia'); } }
+      if (a.textContent !== da) { a.textContent = da; a.className = 'g-d' + (fase === 'ruta' ? '' : ' m'); } if (b.textContent !== tx) b.textContent = tx;
+      const h = sg ? flecha(sg) + '<span>Luego, ' + ({ der: 'a la derecha', izq: 'a la izquierda', leveder: 'por la derecha', leveizq: 'por la izquierda', u: 'da la vuelta', glor: 'glorieta', fin: 'llegas' }[sg.t] || '') + '</span>' : ''; lu.hidden = !sg; if (h && lu.dataset.h !== h) { lu.innerHTML = h; lu.dataset.h = h; } pintarNegro();
     }
     function avisos() { // voz por etapas: lejos, medio, cerca, aquí, y confirmación después del giro
       if (fase !== 'ruta' || !cam || performance.now() < mudo || (op.sim && factor > 4)) return; const gs = cam.giros; let k = gs.findIndex(x => x.d > d + 1); if (k < 0) return; if (cam.k > k) k = cam.k; else cam.k = k;
@@ -378,7 +350,7 @@ ${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">L
     function dibujar() {
       const W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(2, window.devicePixelRatio || 1); if (!W || !H) return; if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
       const c = vista; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = C.suelo; cx.fillRect(0, 0, cv.width, cv.height); if (!c) return;
-      const z = c.z * dp, th = c.br * R, co = Math.cos(th), si = Math.sin(th), ox = W / 2 * dp, oy = (todo ? .5 : .68) * H * dp, rad = Math.hypot(W, H) * .62 / c.z;
+      const z = c.z * dp, th = c.br * R, co = Math.cos(th), si = Math.sin(th), ox = W / 2 * dp, oy = (todo ? .56 : G.classList.contains('para') ? .74 : .7) * H * dp, rad = Math.hypot(W, H) * .62 / c.z;
       const X = lo => (lo - c.lng) * MG, Y = la => -(la - c.lat) * ML, T = (la, lo) => { const x = X(lo), y = Y(la); return [(x * co + y * si) * z + ox, (-x * si + y * co) * z + oy]; };
       const q = alrededor(c.lat, c.lng, rad), mundo = () => cx.setTransform(z * co, -z * si, z * si, z * co, ox, oy), plano = () => cx.setTransform(1, 0, 0, 1, 0, 0);
       mundo(); cx.lineCap = cx.lineJoin = 'round'; const min = 1.6 / c.z;
@@ -389,18 +361,18 @@ ${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">L
       const linea = (k, a, b, color, an) => { if (b <= a) return; cx.beginPath(); const p = en(k, a), f = en(k, b); cx.moveTo(X(p.lng), Y(p.lat)); for (let j = p.i; j < f.i; j++) cx.lineTo(X(k.pts[j][1]), Y(k.pts[j][0])); cx.lineTo(X(f.lng), Y(f.lat)); cx.lineWidth = an / c.z; cx.strokeStyle = color; cx.stroke(); };
       if (todo && tramos) for (const k of tramos) if (k) linea(k, 0, k.m, C.ruta, 5);
       if (cam && !todo) { linea(cam, 0, d, C.pas, 7); linea(cam, d, cam.m, C.papel, 12); linea(cam, d, cam.m, C.ruta, 8); }
-      plano(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; const F = 'Overpass,"Helvetica Neue",Arial,sans-serif', puestos = [];
+      plano(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; const F = '"Barlow Semi","Arial Narrow","Helvetica Neue",Arial,sans-serif', puestos = [];
       const cabe = (x, y, w, h) => { if (x - w < 0 || x + w > cv.width || y - h < 0 || y + h > cv.height) return false; for (const p of puestos) if (Math.abs(p[0] - x) < p[2] + w && Math.abs(p[1] - y) < p[3] + h) return false; puestos.push([x, y, w, h]); return true; };
       if (pos) { const m = T(pos.lat, pos.lng); puestos.push([m[0], m[1], 26 * dp, 26 * dp]); }
-      if (c.z > 2.3) { cx.font = `400 ${9.5 * dp}px ${F}`; cx.fillStyle = C.num; for (const m of q.m) for (const k of m.l) { const [x, y] = T(k.lat, k.lng); if (x > 0 && y > 0 && x < cv.width && y < cv.height && k.c) cx.fillText(k.c.replace('*', ''), x, y); } }
-      const dibP = (p, act) => { if (!p.lat) return; const [x, y] = T(p.lat, p.lng); if (x < -40 || y < -40 || x > cv.width + 40 || y > cv.height + 40) return; const r = (act ? 17 : 13) * dp, ok = !faltan(p).length; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = act ? C.ya : ok ? C.pas : C.txt; cx.fill(); cx.lineWidth = 2.5 * dp; cx.strokeStyle = C.papel; cx.stroke(); cx.fillStyle = act ? '#1b0b04' : C.papel; cx.font = `800 ${(act ? 17 : 14) * dp}px ${F}`; cx.fillText(ok ? '✓' : p.o, x, y + dp); puestos.push([x, y, r, r]); };
+      if (c.z > 2.3) { cx.font = `600 ${11 * dp}px ${F}`; cx.fillStyle = C.num; for (const m of q.m) for (const k of m.l) { const [x, y] = T(k.lat, k.lng); if (x > 0 && y > 0 && x < cv.width && y < cv.height && k.c) cx.fillText(k.c.replace('*', ''), x, y); } }
+      const dibP = (p, act) => { if (!p.lat) return; const [x, y] = T(p.lat, p.lng); if (x < -40 || y < -40 || x > cv.width + 40 || y > cv.height + 40) return; const r = (act ? 18 : 13) * dp, ok = !faltan(p).length; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = act ? C.ya : ok ? C.pas : C.papel; cx.fill(); cx.lineWidth = (act ? 3.5 : 3) * dp; cx.strokeStyle = act ? C.negro : ok ? C.papel : C.ruta; cx.stroke(); cx.fillStyle = act ? C.negro : ok ? C.papel : C.tinta; cx.font = `700 ${(act ? 21 : 16) * dp}px "Barlow Cond","Arial Narrow",Arial,sans-serif`; cx.fillText(ok ? '✓' : p.o, x, y + dp); puestos.push([x, y, r, r]); };
       P.forEach((p, k) => k !== i && dibP(p, false)); if (i >= 0 && fase !== 'fin') dibP(P[i], true);
-      const rot = (t, x, y, g, f, color, gr) => { cx.save(); cx.translate(x, y); cx.rotate(g); cx.font = f; cx.lineWidth = gr; cx.strokeStyle = C.suelo; cx.lineJoin = 'round'; cx.strokeText(t, 0, 0); cx.fillStyle = color; cx.fillText(t, 0, 0); cx.restore(); };
-      if (c.z > .55) for (const a of q.a) { if (a.t > 2 && c.z < 1.2) continue; const [x, y] = T(a.la, a.lo); let g = a.br - 90 - c.br; g = ((g + 540) % 360) - 180; if (g > 90) g -= 180; if (g < -90) g += 180; const w = a.n.length * 3.4 * dp + 8; if (cabe(x, y, Math.abs(Math.cos(g * R)) * w + 9 * dp, Math.abs(Math.sin(g * R)) * w + 9 * dp)) rot(a.n, x, y, g * R, `600 ${13 * dp}px ${F}`, C.txt, 4 * dp); }
-      if (c.z > 1.05) for (const m of q.m) { if (m.l.length < 4) continue; const [x, y] = T(m.lat, m.lng); if (cabe(x, y, 24 * dp, 10 * dp)) rot('Mz ' + m.mz, x, y, 0, `800 ${14 * dp}px ${F}`, C.mz, 4 * dp); }
-      if (pos) { const [x, y] = T(pos.lat, pos.lng), g = ((pos.br || 0) - c.br) * R; cx.save(); cx.translate(x, y); cx.rotate(g); const s = dp * (todo ? .8 : 1.15); cx.beginPath(); cx.moveTo(0, -19 * s); cx.lineTo(14 * s, 15 * s); cx.lineTo(0, 8 * s); cx.lineTo(-14 * s, 15 * s); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = 6 * s; cx.strokeStyle = C.papel; cx.stroke(); cx.fillStyle = C.ya; cx.fill(); cx.lineWidth = 2 * s; cx.strokeStyle = C.txt; cx.stroke(); cx.restore(); }
+      const rot = (t, x, y, g, f, color, gr) => { cx.save(); cx.translate(x, y); cx.rotate(g); cx.font = f; cx.lineWidth = gr; cx.strokeStyle = C.suelo; cx.lineJoin = 'round'; const an = cx.measureText(t).width; cx.fillStyle = C.suelo; cx.fillRect(-an / 2, -5 * dp, an, 10 * dp); cx.strokeText(t, 0, 0); cx.fillStyle = color; cx.fillText(t, 0, 0); cx.restore(); };
+      if (c.z > .55) for (const a of q.a) { if (a.t > 2 && c.z < 1.2) continue; const [x, y] = T(a.la, a.lo); let g = a.br - 90 - c.br; g = ((g + 540) % 360) - 180; if (g > 90) g -= 180; if (g < -90) g += 180; const w = a.n.length * 3.4 * dp + 8; if (cabe(x, y, Math.abs(Math.cos(g * R)) * w + 9 * dp, Math.abs(Math.sin(g * R)) * w + 9 * dp)) rot(a.n, x, y, g * R, `600 ${14.5 * dp}px ${F}`, C.txt, 4 * dp); }
+      if (c.z > 1.05) for (const m of q.m) { if (m.l.length < 4) continue; const [x, y] = T(m.lat, m.lng); if (cabe(x, y, 24 * dp, 10 * dp)) rot('Mz ' + m.mz, x, y, 0, `700 ${16 * dp}px ${F}`, C.ruta, 4 * dp); }
+      if (pos) { const [x, y] = T(pos.lat, pos.lng), g = ((pos.br || 0) - c.br) * R; cx.save(); cx.translate(x, y); cx.rotate(g); const s = dp * (todo ? .8 : 1.15); cx.beginPath(); cx.moveTo(0, -21 * s); cx.lineTo(15 * s, 16 * s); cx.lineTo(0, 8 * s); cx.lineTo(-15 * s, 16 * s); cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = 7 * s; cx.strokeStyle = C.papel; cx.stroke(); cx.fillStyle = C.tinta; cx.fill(); cx.restore(); }
     }
-    function encuadre() { const l = P.filter(p => p.lat).map(p => [p.lat, p.lng]); if (pos) l.push([pos.lat, pos.lng]); const y0 = Math.min(...l.map(p => p[0])), y1 = Math.max(...l.map(p => p[0])), x0 = Math.min(...l.map(p => p[1])), x1 = Math.max(...l.map(p => p[1])); return { lat: (y0 + y1) / 2, lng: (x0 + x1) / 2, br: 0, z: Math.min((cv.clientWidth - 90) / Math.max(200, (x1 - x0) * MG), (cv.clientHeight - 190) / Math.max(200, (y1 - y0) * ML)) }; }
+    function encuadre() { const l = P.filter(p => p.lat).map(p => [p.lat, p.lng]); if (pos) l.push([pos.lat, pos.lng]); const y0 = Math.min(...l.map(p => p[0])), y1 = Math.max(...l.map(p => p[0])), x0 = Math.min(...l.map(p => p[1])), x1 = Math.max(...l.map(p => p[1])); return { lat: (y0 + y1) / 2, lng: (x0 + x1) / 2, br: 0, z: Math.min((cv.clientWidth - 170) / Math.max(200, (x1 - x0) * MG), (cv.clientHeight - 290) / Math.max(200, (y1 - y0) * ML)) }; }
 
     /* ---- reloj ---- */
     let t0 = performance.now();
@@ -416,7 +388,7 @@ ${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">L
       if (meta) { if (!vista) vista = { ...meta }; else { const k = 1 - Math.exp(-dt * (op.sim && factor > 4 ? 9 : 4.5)); vista = { lat: vista.lat + (meta.lat - vista.lat) * k, lng: vista.lng + (meta.lng - vista.lng) * k, br: (vista.br + giro(vista.br, meta.br) * k * .8 + 360) % 360, z: vista.z * Math.pow(meta.z / vista.z, k * .7) }; } }
       pintarArriba(); dibujar(); requestAnimationFrame(paso);
     }
-    function cerrar() { viva = false; clearInterval(vigila); clearInterval(relojHora); try { S && S.cancel(); } catch { } if (watch != null) navigator.geolocation.clearWatch(watch); try { wl && wl.release(); } catch { } document.removeEventListener('visibilitychange', despierta); document.documentElement.style.overflow = antes; G.remove(); op.cerrar && op.cerrar(); }
+    function cerrar() { viva = false; clearInterval(vigila); clearInterval(relojHora); try { S && S.cancel(); } catch { } if (watch != null) navigator.geolocation.clearWatch(watch); try { wl && wl.release(); } catch { } document.removeEventListener('visibilitychange', despierta); removeEventListener('tema', colores); document.documentElement.style.overflow = antes; G.remove(); op.cerrar && op.cerrar(); }
     G.addEventListener('pointerdown', () => { try { if (AC && AC.state !== 'running') AC.resume(); } catch { } }); // al volver de la cámara el sonido queda en pausa
     const vels = () => G.querySelectorAll('[data-g=vel]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === factor));
     G.addEventListener('click', ev => {
@@ -434,8 +406,8 @@ ${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">L
       else if (g === 'motivo') cerrarParada('no', op.motivos[+val]);
       else if (g === 'conf') { op.marcar(cierre.conf.map(k => k.id), 'ok', ''); cierre.ok += cierre.conf.length; cierre.conf = []; pintarBajo(); }
       else if (g === 'desh') { op.marcar(ultimaAuto.ids, null); ultimaAuto = null; siguiente(false); }
-      else if (g === 'voz') { voz = !voz; b.setAttribute('aria-pressed', voz); if (!voz) try { S.cancel(); } catch { } }
-      else if (g === 'todo') { todo = !todo; b.setAttribute('aria-pressed', todo); b.textContent = todo ? 'Seguir' : 'Ver todo'; if (todo) { tramos = []; let a = pos; for (const p of P) if (p.lat && faltan(p).length) { tramos.push(red.trazar(a, p)); a = p; } } cerca.r = 0; }
+      else if (g === 'voz') { voz = !voz; b.setAttribute('aria-pressed', voz); b.firstElementChild.outerHTML = ic(voz ? 'voz' : 'mudo'); if (!voz) try { S.cancel(); } catch { } }
+      else if (g === 'todo') { todo = !todo; b.setAttribute('aria-pressed', todo); b.lastElementChild.textContent = todo ? 'Seguir' : 'Mapa'; if (todo) { tramos = []; let a = pos; for (const p of P) if (p.lat && faltan(p).length) { tramos.push(red.trazar(a, p)); a = p; } } cerca.r = 0; }
       else if (g === 'repite') di(resumen(), true);
       else if (g === 'bolsillo') ponerBolsillo(true);
       else if (g === 'pausa') { pausa = !pausa; b.textContent = pausa ? 'Seguir' : 'Pausa'; b.setAttribute('aria-pressed', pausa); }
@@ -448,7 +420,7 @@ ${op.puerta ? `<div class="dos chicos tenue"><button class="b" data-g="puerta">L
     negro.addEventListener('pointerdown', e => { if (e.target.closest('.g-riel i')) { x0 = e.clientX; try { perilla.setPointerCapture(e.pointerId); } catch { } } else { const ah = performance.now(); if (ah - toque < 450) { di(resumen(), true); toque = 0; } else toque = ah; } });
     negro.addEventListener('pointermove', e => { if (x0 === null) return; const L = riel.clientWidth - 64, q = Math.max(0, Math.min(L, e.clientX - x0)); perilla.style.transform = `translateX(${q}px)`; if (q > L * .82) { x0 = null; perilla.style.transform = ''; $('.g-negro').hidden = true; bolsillo = fase === 'llegada' ? 'vuelve' : false; } });
     const suelta = () => { x0 = null; perilla.style.transform = ''; }; negro.addEventListener('pointerup', suelta); negro.addEventListener('pointercancel', suelta);
-    vels(); pintarBajo(); pintarArriba(); if (op.sim) siguiente(true); requestAnimationFrame(t => { t0 = t; paso(t); });
+    G.focus({ preventScroll: true }); vels(); pintarBajo(); pintarArriba(); if (op.sim) siguiente(true); requestAnimationFrame(t => { t0 = t; paso(t); });
     const avisa = t => { aviso(t); di(t, true); setTimeout(() => { if (viva && $('.g-gps').textContent === t) aviso(''); }, 12000); };
     return raiz.Guia.actual = { cerrar, avisa, refresca: () => { if (fase === 'fin') pintarBajo(); }, estado: () => ({ fase, i, d, m: cam && cam.m, pos, fuera, camino: cam }) };
   }

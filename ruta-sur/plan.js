@@ -19,8 +19,9 @@
     function entrega(p, k, seg) { if (seg > 15 && seg < 1800) anotar(p.tipo === 'conjunto' ? 'conj' : 'casa', Math.max(20, seg - EXTRA * (k - 1))); }
 
     const lejos = (a, b) => metros(a, b) * 1.5 / 5.5; // sin camino por calle: línea recta con recargo
-    const tramo = (a, b) => mem.get(llave(a, b));
-    function medir(a, b) { const k = llave(a, b); if (!mem.has(k)) { const c = red.trazar(a, b); mem.set(k, c ? c.t : lejos(a, b)); } return mem.get(k); }
+    const tramo = (a, b) => mem.get(llave(a, b))?.t; // segundos sin ajustar
+    function camino(a, b) { const k = llave(a, b); if (!mem.has(k)) { const c = red.trazar(a, b); mem.set(k, c ? { t: c.t, m: c.m, pts: c.pts } : { t: lejos(a, b), m: metros(a, b), pts: [[a.lat, a.lng], [b.lat, b.lng]] }); } return mem.get(k); }
+    const medir = (a, b) => camino(a, b).t;
     async function preparar(pares, vivo) { // calcula por ratos para no trabar la pantalla
       let t = performance.now();
       for (const [a, b] of pares) { if (!a || !b || !a.lat || !b.lat || tramo(a, b) !== undefined) continue; if (vivo && !vivo()) return false; medir(a, b); if (performance.now() - t > 22) { await respira(); t = performance.now(); } }
@@ -63,7 +64,7 @@
       }
       return m;
     }
-    return { via, atender, llegada, entrega, medir, preparar, tiene, hora, pares, horas, ordenar, donde, medidas: () => R.casa.length + R.conj.length };
+    return { via, atender, llegada, entrega, camino, medir, preparar, tiene, hora, pares, horas, ordenar, donde, medidas: () => R.casa.length + R.conj.length };
   }
   raiz.Plan = { crear, hora };
 })(typeof window !== 'undefined' ? window : globalThis);

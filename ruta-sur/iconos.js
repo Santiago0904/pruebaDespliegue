@@ -1,0 +1,28 @@
+// Iconos propios: trazo de 2, caja de 24, puntas redondas.
+const T = {
+  ruta: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>',
+  paquete: '<path d="M4 8l8-4 8 4v8.5l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8.5"/>',
+  lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  ajustes: '<path d="M4 7h8.5M17.5 7H20M4 17h2.500M11.500 17H20"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/>',
+  camara: '<path d="M4 8.500h3.200L8.800 6h6.400l1.600 2.500H20V19H4z"/><circle cx="12" cy="13.300" r="3.300"/>',
+  si: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  x: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+  entra: '<path d="M9 5.500l6.500 6.500L9 18.500"/>',
+  abre: '<path d="M5.500 9l6.500 6.500L18.500 9"/>',
+  atras: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
+  maleta: '<path d="M6 10.500a6 6 0 0 1 12 0V20H6z"/><path d="M9.500 5V3.500h5V5M6 14h12M10 14v2.500h4V14"/>',
+  navega: '<path d="M12 3.500l6.500 16.500L12 16.500 5.500 20z"/>',
+  nota: '<path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500z"/><path d="M13.500 7l3.500 3.500"/>',
+  puerta: '<path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
+  reloj: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.200l3.300 2"/>',
+  voz: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',
+  mudo: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',
+  repite: '<path d="M5.200 14.500A7.200 7.200 0 1 0 6.500 7.300"/><path d="M6 3.500v4.300h4.300"/>',
+  bolsillo: '<path d="M5 4.500h14V13a7 7 0 0 1-14 0z"/><path d="M5 9h14"/>',
+  mapa: '<path d="M9 5L4 7.300V19l5-2.300 6 2.300 5-2.300V5l-5 2.300z"/><path d="M9 5v11.700M15 7.300V19"/>',
+  mira: '<circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/>',
+  juega: '<path d="M8.500 5.500l10 6.500-10 6.500z"/>',
+  orden: '<path d="M8 4.500v15M4.500 16L8 19.500l3.500-3.500M16 19.500v-15M12.500 8L16 4.500 19.500 8"/>',
+  comparte: '<path d="M12 15V4M8 7.500L12 3.700l4 3.800"/><path d="M6.500 11v9h11v-9"/>',
+};
+export const icono = n => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${T[n] || ''}</svg>`;

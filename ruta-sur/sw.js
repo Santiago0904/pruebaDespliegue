@@ -1,13 +1,17 @@
-// Deja la guía disponible aunque se vaya la señal: primero la red, y si tarda o falla, la copia guardada.
-const C = 'ruta-sur-2', F = ['./', 'index.html', 'buscador.js', 'guia.js', 'plan.js', 'fotos.js', 'direcciones.json', 'red.json'];
+// Deja la guía disponible aunque se vaya la señal.
+// La página se pide primero a la red; sus archivos llevan el número de versión y salen de la copia, así nunca se mezclan dos versiones.
+const V = 3, C = 'ruta-sur-' + V, con = f => /\.(js|css|json)$/.test(f) ? f + '?v=' + V : f;
+const F = ['./', 'index.html', 'estilo.css', 'app.js', 'datos.js', 'mapa.js', 'iconos.js', 'guia.js', 'plan.js', 'fotos.js', 'buscador.js', 'direcciones.json', 'red.json', 'icono.svg',
+  ...['barlow-500', 'barlow-600', 'barlow-semi-600', 'barlow-semi-700', 'barlow-cond-700'].map(f => 'fuentes/' + f + '.woff2')].map(con);
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+const guarda = (q, r) => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(q, k)); } return r; };
+async function pagina(q) { // red primero; si tarda más de 3,5 segundos o falla, la copia
+  const red = fetch(q).then(r => guarda('index.html', r)), copia = () => caches.match('index.html');
+  const lento = new Promise(ok => setTimeout(async () => { const r = await copia(); if (r) ok(r); }, 3500));
+  try { return await Promise.race([red, lento]); } catch (x) { const r = await copia(); if (r) return r; throw x; }
+}
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const copia = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined));
-  e.respondWith((async () => {
-    const red = fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); } return r; });
-    const lento = new Promise(ok => setTimeout(async () => { const r = await copia(); if (r) ok(r); }, 3500));
-    try { return await Promise.race([red, lento]); } catch (x) { const r = await copia(); if (r) return r; throw x; }
-  })());
+  const q = e.request; if (q.method !== 'GET' || new URL(q.url).origin !== location.origin) return;
+  e.respondWith(q.mode === 'navigate' ? pagina(q) : caches.match(q).then(r => r || fetch(q).then(x => guarda(q, x))));
 });

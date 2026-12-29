@@ -18,12 +18,26 @@ Guía de reparto para el sur de Armenia, Quindío. Lleva de una parada a la sigu
 
 Este repositorio no contiene datos de clientes.
 
+## Diseño
+
+El sistema visual es la señalización vial: **verde guía, amarillo previene, rojo no entregado**. El panel de giro es una señal informativa y las direcciones dudosas llevan el rombo de prevención. El viaje es una línea y cada parada, una estación.
+
+- Colores, medidas y tiempos están como variables al comienzo de `estilo.css`, con su versión clara y oscura.
+- Letra Barlow en tres anchos, para que quepan los nombres largos de barrio, manzana y casa.
+- Todo lo que se toca mide al menos 44 px. El contraste cumple WCAG AA en los dos temas.
+- Las animaciones responden a lo que haces y se apagan si el celular pide menos movimiento.
+
 ## Archivos
 
 | Archivo | Qué es |
 | --- | --- |
-| `index.html` | Página: viajes, maleta, paquetes, direcciones por revisar, memoria y buscador |
-| `guia.js` | Guía: cálculo del camino, instrucciones, mapa y GPS |
+| `index.html` | Esqueleto de la página |
+| `estilo.css` | Sistema visual: letra, colores, componentes, pantallas y movimiento |
+| `app.js` | Pantallas y toques |
+| `datos.js` | Estado, guardado y reglas de reparto; no dibuja nada |
+| `mapa.js` | Mapa del viaje y croquis de la manzana |
+| `iconos.js` | Iconos |
+| `guia.js` | Guía: cálculo del camino, instrucciones, voz, mapa y GPS |
 | `plan.js` | Horas de llegada, ritmo de entrega y orden de las paradas |
 | `fotos.js` | Fotos de entrega: cámara, datos escritos y copia en el celular |
 | `buscador.js` | Interpreta direcciones como «La Fachada mz 10 casa 5» |
@@ -35,3 +49,4 @@ Este repositorio no contiene datos de clientes.
 
 - Direcciones: [Geovisor Catastral de Armenia](https://apps.nazcacatastro.com/public/63001/), Alcaldía de Armenia.
 - Calles y nombres: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
+- Letra: [Barlow](https://github.com/jpt/barlow), licencia SIL Open Font.
