@@ -42,7 +42,7 @@ export function irAViaje(n) { E.actual = n; LS.set('actual', n); }
 
 /* ---------- mapa ---------- */
 let cargaMapa = null;
-const traer = f => fetch(f + '?v=6').then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+const traer = f => fetch(f + '?v=7').then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 export function cargarMapa() {
   return cargaMapa || (cargaMapa = Promise.all(['direcciones.json', 'red.json'].map(traer)).then(([d, c]) => {
     E.B = Buscador.crear(d); E.red = Guia.crearRed(c); E.plan = Plan.crear(E.red, LS.get('ritmo', {}), r => LS.set('ritmo', r));
@@ -76,11 +76,21 @@ export async function enviar() { // sube las marcas; sin señal quedan en el cel
 }
 export function marcar(ids, e, m) { // e: ok, no, conf o null para quitar la marca
   const h = new Date().toISOString(); for (const id of ids) E.pend[id] = e ? { e, m: m || '', h } : null;
-  LS.set('pend', E.pend); E.deshacer = null;
+  LS.set('pend', E.pend); E.deshacer = null; soltarEnlace();
   if (!E.guiando) { const v = e && E.viajes.find(x => paquetes(x).some(k => ids.includes(k.id))); if (v) cerrarViaje(v.n); E.cambio(); }
   enviar();
 }
-export function guardarMaleta() { LS.set('maleta', E.maleta); }
+export function guardarMaleta() { LS.set('maleta', E.maleta); if (Object.keys(E.maleta).length) soltarEnlace(); }
+
+/* ---------- punto de carga ---------- */
+export function ponerSalida(q, v) { // v: el viaje que está empezando. Sin v, lo guardó él a mano y ya no cambia solo
+  if (v) {
+    if ((E.base && !E.base.auto) || esPrueba(v) || paquetes(v).some(k => est(k.id))) return null; // lo que él puso manda, y a mitad de un viaje ya no está donde cargó
+    const p = v.paradas.find(x => x.lat && faltan(x).length); if (p && Buscador.metros(p.lat, p.lng, q.lat, q.lng) < 100) return null;
+  }
+  E.base = { lat: +q.lat.toFixed(6), lng: +q.lng.toFixed(6), h: new Date().toISOString(), ...(v ? { auto: 1 } : {}) }; LS.set('base', E.base); return E.base;
+}
+export function quitarSalida() { E.base = null; LS.set('base', null); }
 
 /* ---------- mover paquetes entre viajes ---------- */
 const centro = p => { const o = p.o0 || p; return { lat: o.clat ?? o.lat, lng: o.clng ?? o.lng }; }; // el punto del mapa, sin correcciones
@@ -253,10 +263,13 @@ async function abrirLote(tipo, t) {
   }
   return JSON.parse(new TextDecoder().decode(u));
 }
+// el enlace se queda en la dirección hasta la primera marca, por si pasa la página a otro navegador; después se quita, para que no comparta datos sin querer
+const empezo = () => Object.keys(E.maleta).length + Object.keys(E.pend).length + Object.keys(E.servidor).length > 0;
+function soltarEnlace() { if (FUERA && /^#[dj]=/.test(location.hash)) history.replaceState(history.state, '', location.pathname); }
 export async function recibirEnlace(hash = location.hash) { // #d= y #j= traen los viajes; #prueba carga los inventados y #vacio los quita
   const m = hash.match(/^#(?:([dj])=(.+)|(prueba|vacio))$/); if (!m) return; const h = m[2] ? huella(m[2]) : '', limpia = () => { if (location.hash) history.replaceState(null, '', location.pathname); };
   if (m[3] === 'vacio') { await quitarPrueba(); limpia(); E.alRecibir(); return E.avisar(E.viajes.length || E.sueltos.length ? 'Quité la prueba. Tus paquetes siguen igual.' : 'Listo. Quedó vacío y preparado.'); }
-  if (h && h === LS.get('lote', '') && (E.viajes.length || E.sueltos.length)) return limpia(); // el mismo enlace otra vez: se conserva lo que ya movió
+  const vistos = LS.get('lotes', []); if (h && (h === LS.get('lote', '') || vistos.includes(h)) && (E.viajes.length || E.sueltos.length)) { if (empezo()) limpia(); return; } // un enlace que ya abrió: se conserva lo que ya movió
   try {
     const o = m[3] ? await traer('prueba.json') : await abrirLote(m[1], m[2]); if (!Array.isArray(o.v)) throw 0;
     const llegan = [...o.v.flatMap(paquetes), ...(o.s || [])].map(k => k.id), hay = new Set(llegan), falta = k => !est(k.id) && !hay.has(k.id);
@@ -264,7 +277,7 @@ export async function recibirEnlace(hash = location.hash) { // #d= y #j= traen l
     await quitarPrueba(); const quedan = E.viajes.flatMap(v => v.paradas.map(p => ({ ...p, pk: p.pk.filter(falta) })).filter(p => p.pk.length)), sin = E.sueltos.filter(falta); // lo que quedó sin entregar de antes no se pierde
     E.viajes = o.v; E.sueltos = [...(o.s || []), ...sin]; if (o.b) E.base = o.b; LS.set('maxn', Math.max(0, ...E.viajes.map(v => v.n)));
     if (quedan.length) { const n = otroN(); E.viajes.push({ n, nom: 'Quedaron de antes', dia: '', km: 0, paradas: quedan.map((p, i) => ({ ...p, id: 'q' + n + '-' + i, o: i + 1 })) }); }
-    unirZona(o.z); E.maleta = {}; guardarMaleta(); LS.set('viajes', E.viajes); LS.set('sueltos', E.sueltos); LS.set('base', E.base); LS.set('lote', h); irAViaje(null); E.deshacer = null; limpia(); E.alRecibir();
+    unirZona(o.z); E.maleta = {}; guardarMaleta(); LS.set('viajes', E.viajes); LS.set('sueltos', E.sueltos); LS.set('base', E.base); LS.set('lote', h); if (h) LS.set('lotes', [...vistos.filter(x => x !== h), h].slice(-12)); irAViaje(null); E.deshacer = null; if (m[3] || empezo()) limpia(); E.alRecibir();
   } catch { E.avisar(m[3] ? 'No pude abrir la prueba. Revisa la señal y vuelve a intentar.' : 'Ese enlace llegó incompleto. Vuelve a abrirlo desde el chat.'); }
 }
 

@@ -165,7 +165,7 @@
   /* ================= pantalla ================= */
   function abrir(op) {
     // op: {red, B (buscador), plan (tiempos), paradas, sim, inicio, est(id), marcar(ids,e,m), motivos, cerrar(), sig() (viaje siguiente), base, titulo,
-    //      foto(ids,p,donde,listo), puerta(p,donde,listo), nota(p,listo), alTerminar(), fotos() y mandarFotos(listo)}
+    //      foto(ids,p,donde,listo), puerta(p,donde,listo), nota(p,listo), salida(donde) (guarda dónde cargó), alTerminar(), fotos() y mandarFotos(listo)}
     const G = document.createElement('div'); G.id = 'guia'; G.setAttribute('role', 'dialog'); G.setAttribute('aria-label', 'Guía de la ruta'); G.setAttribute('aria-modal', 'true'); G.tabIndex = -1;
     const ic = op.icono || (() => ''), ctl = (g, i, t, mas = '') => `<button class="g-ctl" data-g="${g}" ${mas}>${ic(i)}<span>${t}</span></button>`, btn = (g, t, cl = '', i = '', mas = '') => `<button class="btn ${cl}" data-g="${g}" ${mas}>${i ? ic(i) : ''}<span>${t}</span></button>`;
     G.innerHTML = `<div class="g-mapa"><canvas></canvas><div class="g-top"><div class="g-f"></div><div><b class="g-d"></b><span class="g-t"></span></div></div><div class="g-luego" hidden></div>
@@ -175,7 +175,7 @@ ${op.sim ? '<div class="g-sim" role="group" aria-label="Velocidad de la simulaci
     document.body.appendChild(G); const antes = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     const $ = s => G.querySelector(s), cv = $('canvas'), cx = cv.getContext('2d'), red = op.red;
     const P = op.paradas, faltan = p => p.pk.filter(k => !op.est(k.id)), total = P.reduce((t, p) => t + p.pk.length, 0);
-    let i = -1, cam = null, fase = 'inicio', pos = null, v = 0, d = 0, dObj = 0, tFix = 0, fuera = 0, vista = null, factor = 1, pausa = false, voz = true, todo = false, dichos = new Set(), viva = true, motivo = false, ultimaAuto = null, tramos = null, wl = null, watch = null, bolsillo = false, alReves = 0, quieto = 0, mudo = 0, salida = 0, recorrido = 0, primero = op.primero, tSale = 0, tPlan = 0, tLlega = 0, sugerida = null, cierre = null, aviso2 = '';
+    let i = -1, cam = null, fase = 'inicio', pos = null, v = 0, d = 0, dObj = 0, tFix = 0, fuera = 0, vista = null, factor = 1, pausa = false, voz = true, todo = false, dichos = new Set(), viva = true, motivo = false, ultimaAuto = null, tramos = null, wl = null, watch = null, bolsillo = false, alReves = 0, quieto = 0, mudo = 0, salida = 0, recorrido = 0, primero = op.primero, tSale = 0, tPlan = 0, tLlega = 0, sugerida = null, cierre = null, aviso2 = '', arranco = null;
     const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim() || '#888';
     let C = {}; const colores = () => C = { suelo: col('--m-suelo'), via: col('--m-via'), borde: col('--m-borde'), casa: col('--m-casa'), num: col('--m-num'), txt: col('--m-texto'), tinta: col('--tinta'), ruta: col('--ruta'), pas: col('--pasado'), ya: col('--amarillo'), negro: col('--negro'), papel: col('--suelo') }; colores(); addEventListener('tema', colores);
 
@@ -317,12 +317,16 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
 
     /* ---- GPS ---- */
     const aviso = t => { const a = $('.g-gps'); a.hidden = !t; a.textContent = t || ''; };
+    function verSalida() { // al terminar lo devuelve al sitio donde cargó, que es donde arranca el viaje; espera un punto preciso, pero no si ya va lejos
+      if (!op.salida) return; arranco = arranco || pos; const lejos = metros(arranco.la, arranco.lo, pos.la, pos.lo) > 120;
+      if (lejos || pos.ac <= 40) { const b = op.salida(lejos ? arranco : pos); if (b) op.base = b; op.salida = null; }
+    }
     function fijo(q) {
       const { latitude: la, longitude: lo, accuracy: ac, heading: h, speed: sp } = q.coords, ah = performance.now();
       if (ac > 120 && fase !== 'inicio') { aviso('Señal GPS débil. Sal a un lugar abierto.'); return; } aviso(''); ultFijo = ah; if (sinSenal) { sinSenal = false; if (fase === 'ruta') setTimeout(() => di('Volvió la señal. ' + proximo(), true), 1200); }
       const ant = pos; v = sp != null && sp >= 0 ? sp : ant && ant.t ? Math.min(28, metros(ant.la, ant.lo, la, lo) / Math.max(.5, (ah - ant.t) / 1000)) : 0;
       const br = h != null && !isNaN(h) && v > 1.2 ? h : ant && metros(ant.la, ant.lo, la, lo) > 6 ? rumbo(ant.la, ant.lo, la, lo) : ant ? ant.br : null;
-      pos = { lat: la, lng: lo, la, lo, br, t: ah, ac };
+      pos = { lat: la, lng: lo, la, lo, br, t: ah, ac }; verSalida();
       if (fase === 'inicio') { siguiente(true); return; }
       if (fase === 'llegada' && i >= 0) { const p = P[i]; if (metros(la, lo, p.lat, p.lng) > 75 + ac && v > 2.5) cerrarParada('conf', 'Siguió sin confirmar', true); return; }
       if (fase !== 'ruta' || !cam) return;
@@ -408,7 +412,7 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
       }
       pintarArriba(); dibujar(sigue, meta); requestAnimationFrame(paso);
     }
-    function cerrar() { viva = false; clearInterval(vigila); clearInterval(relojHora); try { S && S.cancel(); } catch { } if (watch != null) navigator.geolocation.clearWatch(watch); try { wl && wl.release(); } catch { } document.removeEventListener('visibilitychange', despierta); removeEventListener('tema', colores); document.documentElement.style.overflow = antes; G.remove(); op.cerrar && op.cerrar(); }
+    function cerrar(sigue) { viva = false; clearInterval(vigila); clearInterval(relojHora); try { S && S.cancel(); } catch { } if (watch != null) navigator.geolocation.clearWatch(watch); try { wl && wl.release(); } catch { } document.removeEventListener('visibilitychange', despierta); removeEventListener('tema', colores); document.documentElement.style.overflow = antes; G.remove(); op.cerrar && op.cerrar(sigue === true); }
     G.addEventListener('pointerdown', () => { try { if (AC && AC.state !== 'running') AC.resume(); } catch { } }); // al volver de la cámara el sonido queda en pausa
     const vels = () => G.querySelectorAll('[data-g=vel]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === factor));
     G.addEventListener('click', ev => {
@@ -435,7 +439,7 @@ ${op.puerta ? `<div class="dos">${btn('puerta', 'La puerta es aquí', 'texto', '
       else if (g === 'vel') { factor = +val; if (factor > 1) salida = 0; vels(); }
       else if (g === 'salta') { if (cam && fase === 'ruta') { salida = 0; const x = cam.giros.find(y => y.d > d + 1), m = x ? x.d - d : 0, a = m > 190 ? x.d - 175 : x && x.t !== 'fin' ? (x.df || x.d) + 13 : cam.m - 20; dichos.add('F' + cam.giros.indexOf(x)); d = Math.min(cam.m, Math.max(d, a)); centrar(); vista = null; if (pausa) G.querySelector('[data-g=pausa]').click(); } }
       else if (g === 'base') { i = -1; P.length && (fase = 'ruta'); calcular(pos.br); if (!cam) { fase = 'fin'; } pintarBajo(); }
-      else if (g === 'otro') { cerrar(); op.otro && op.otro(); }
+      else if (g === 'otro') { cerrar(true); op.otro && op.otro(); }
     });
     const negro = $('.g-negro'), riel = $('.g-riel'), perilla = $('.g-riel i'); let x0 = null, toque = 0;
     negro.addEventListener('pointerdown', e => { if (e.target.closest('.g-riel i')) { x0 = e.clientX; try { perilla.setPointerCapture(e.pointerId); } catch { } } else { const ah = performance.now(); if (ah - toque < 450) { di(resumen(), true); toque = 0; } else toque = ah; } });

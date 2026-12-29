@@ -1,11 +1,11 @@
 // Pantallas y toques. Los datos y las reglas están en datos.js; aquí solo se dibuja y se responde.
-import { icono } from './iconos.js?v=6';
-import { mapaViaje, croquis } from './mapa.js?v=6';
+import { icono } from './iconos.js?v=7';
+import { mapaViaje, croquis } from './mapa.js?v=7';
 import {
   E, LS, FUERA, CAMARA, PAGINA, MOTIVOS, OTRAVEZ, PORLEER, NADA, est, paquetes, faltan, abierto, elegir, porLlevar, buscarParada, todos, otroViaje, irAViaje,
   cargarMapa, marcar, guardarMaleta, noCabe, deshacer, gruposDuda, opciones, aproximado, paradaDe, ubicar, dejarAhi, repasar, cerrarViaje,
-  calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, unirZona, conectar, recibirEnlace, esPrueba,
-} from './datos.js?v=6';
+  calcular, minutos, alMinuto, enZona, aplicarZona, guardarZona, ubicacion, ponerPuerta, ponerSalida, quitarSalida, unirZona, conectar, recibirEnlace, esPrueba,
+} from './datos.js?v=7';
 const { Guia, Plan, Fotos } = window;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,7 +147,7 @@ function abrirDia() { abrirHoja(`${cabezaHoja('Tu día')}<p id="diaR">${esc(text
 const quietoFondo = si => $$('.alto,main,.pie').forEach(n => { n.inert = si; }); // lo de atrás no recibe toques ni lector de pantalla
 let volverA = null, propio = false; // propio: el paso atrás lo dio la página, no el dedo
 const atras1 = () => { if (FUERA && history.state?.rs) { propio = true; history.back(); } };
-function abrirCapa(n) { if (!capa) { volverA = document.activeElement; if (FUERA) history.pushState({ rs: 1 }, ''); } capa = n; pintarCapa(); $('#capa').classList.add('si'); $('#capa').inert = false; quietoFondo(true); document.body.classList.add('fijo'); $('#capa h1')?.focus({ preventScroll: true }); }
+function abrirCapa(n) { if (!capa) { volverA = document.activeElement; if (FUERA && !history.state?.rs) history.pushState({ rs: 1 }, ''); } capa = n; pintarCapa(); $('#capa').classList.add('si'); $('#capa').inert = false; quietoFondo(true); document.body.classList.add('fijo'); $('#capa h1')?.focus({ preventScroll: true }); }
 function cerrarCapa(atras) { if (!capa) return; capa = ''; $('#capa').classList.remove('si'); $('#capa').inert = true; quietoFondo(false); document.body.classList.remove('fijo'); if (!atras) atras1(); setTimeout(() => { if (!capa) $('#capa').innerHTML = ''; }, 260); volverA?.isConnected && volverA.focus({ preventScroll: true }); pintar(); }
 function marco(t, cuerpo, pie) { // conserva lo desplazado al repintar
   const c = $('#capa'), y = $('.capa-cuerpo', c)?.scrollTop || 0; c.innerHTML = `<div class="capa-alto"><button class="redondo" data-a="volver" aria-label="Volver">${icono('atras')}</button><h1 tabindex="-1">${t}</h1></div><div class="capa-cuerpo"><div>${cuerpo}</div></div><div class="capa-pie">${pie}</div>`; $('.capa-cuerpo', c).scrollTop = y;
@@ -223,8 +223,12 @@ function pedirNota(p, listo) {
   abrirHoja(`${cabezaHoja(esc(p.nom)).replace(' autofocus', '')}<label class="campo" for="tnota">Lo que te sirva para la próxima<textarea autofocus class="ent" id="tnota" maxlength="240" placeholder="La portería es por la otra calle">${esc(z && z.nota || '')}</textarea></label>${boton('guardanota', 'Guardar nota', { ic: 'si', cl: 'primario' })}${z ? `<div class="${z.lat ? 'dos' : ''}">${z.lat ? boton('olvidapunto', 'Usar el punto del mapa', { cl: 'texto' }) : ''}${boton('olvida', 'Olvidar esta dirección', { cl: 'texto' })}</div>` : ''}`, 'escribe');
 }
 const tema = () => LS.get('tema', 'auto');
+const cuando = h => { const d = new Date(h); return (d.toDateString() === new Date().toDateString() ? 'hoy' : 'el ' + d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric' })) + ' a las ' + Plan.hora(+d); };
+const bloqueSalida = (t = '') => `<div class="ajuste" id="ajSalida"><h3>Punto de carga</h3>${E.base ? croquis({ ...E.base, nom: 'Punto de carga' }, false) : ''}<p class="tenue chico">${E.base ? (E.base.h ? 'Guardado ' + cuando(E.base.h).replace(/\.?$/, '. ') : '') + 'Al terminar un viaje, la guía te devuelve aquí para cargar el siguiente.' : 'Se guarda solo donde empieces la ruta. Al terminar un viaje, la guía te devuelve ahí para cargar el siguiente.'}</p>${t ? `<p class="nota cuidado" role="alert">${esc(t)}</p>` : ''}<div class="${E.base ? 'dos' : 'pila'}">${boton('salidaaqui', E.base ? 'Cambiar a donde estoy' : 'Guardar donde estoy', { ic: 'mira' })}${E.base ? boton('salidaquita', 'Quitarlo') : ''}</div></div>`;
+const pintarSalida = t => { const x = $('#ajSalida'); if (x) x.outerHTML = bloqueSalida(t); };
 function abrirAjustes() {
-  abrirHoja(`${cabezaHoja('Ajustes')}<div class="ajuste"><h3>Apariencia</h3>${segmento('tema', [['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']], tema(), 'Apariencia')}</div><div class="ajuste"><h3>Vehículo para Google Maps</h3>${segmento('modo', [['two-wheeler', 'Moto'], ['driving', 'Carro']], modo, 'Vehículo')}</div><div class="ajuste"><h3>Mi horario</h3>${horario()}</div>${FUERA ? `<div class="ajuste"><h3>Memoria de la zona</h3><p class="tenue chico">Está solo en este celular. Guarda una copia si vas a cambiar de teléfono o a borrar el historial.</p><div class="dos">${boton('copia', 'Guardar copia', { ic: 'comparte' })}${boton('traer', 'Traer copia')}</div></div>` : ''}`);
+  if (FUERA && E.base && !E.B) cargarMapa().then(() => pintarSalida()).catch(() => { });
+  abrirHoja(`${cabezaHoja('Ajustes')}<div class="ajuste"><h3>Apariencia</h3>${segmento('tema', [['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']], tema(), 'Apariencia')}</div><div class="ajuste"><h3>Vehículo para Google Maps</h3>${segmento('modo', [['two-wheeler', 'Moto'], ['driving', 'Carro']], modo, 'Vehículo')}</div><div class="ajuste"><h3>Mi horario</h3>${horario()}</div>${FUERA ? `${bloqueSalida()}<div class="ajuste"><h3>Memoria de la zona</h3><p class="tenue chico">Está solo en este celular. Guarda una copia si vas a cambiar de teléfono o a borrar el historial.</p><div class="dos">${boton('copia', 'Guardar copia', { ic: 'comparte' })}${boton('traer', 'Traer copia')}</div></div>` : ''}`);
 }
 function pintarRecado() {
   const c = $('#recado'), d = E.deshacer, clave = d ? d.t + d.c : mensaje; if (c.dataset.c === clave) return; c.dataset.c = clave;
@@ -273,11 +277,11 @@ async function abrirGuia(sim, primero) {
     sim, paradas: v.paradas, primero, titulo: v.nom, motivos: MOTIVOS, base: E.base || v.ini, inicio: v.ini || E.base || v.paradas[0], sig: () => (otro() || {}).n || null,
     est: id => real ? est(id) : mem[id], marcar: (ids, e, m) => { if (real) marcar(ids, e, m); else ids.forEach(id => { if (e) mem[id] = { e, m }; else delete mem[id]; }); },
     foto: real ? (CAMARA ? tomar : null) : (ids, p, q, listo) => listo(true), // en la simulación no se abre la cámara
-    puerta: real && !FUERA ? null : (p, q, listo) => listo(real ? ponerPuerta(p, q) : 'En la ruta real guarda aquí el punto exacto donde estás parado.'), nota: (p, listo) => pedirNota(p, listo),
+    puerta: real && !FUERA ? null : (p, q, listo) => listo(real ? ponerPuerta(p, q) : 'En la ruta real guarda aquí el punto exacto donde estás parado.'), nota: (p, listo) => pedirNota(p, listo), salida: real && FUERA ? q => ponerSalida(q, v) : null,
     alTerminar: () => { if (real) return cerrarViaje(v.n); const n = Object.values(mem).filter(x => x.e === 'no'); return { vuelta: n.filter(x => OTRAVEZ.has(x.m)).length, revisar: n.filter(x => PORLEER.has(x.m)).length }; },
     fotos: () => real ? sinMandar().length : 0, mandarFotos: fin => mandarFotos(sinMandar(), t => { fin(); if (t && guia) guia.avisa(t); }),
     otro: () => { const o = otro(); if (o) { irAViaje(o.n); ordenM = 'maleta'; pintar(); scrollTo(0, 0); abrirCapa('maleta'); } },
-    cerrar: () => { const e = guia && guia.estado(); if (real && e && e.pos && e.pos.la) E.donde = { lat: e.pos.la, lng: e.pos.lo, t: Date.now() }; guia = null; E.guiando = false; abierta = null; quietoFondo(false); atras1(); pintar(); },
+    cerrar: sigue => { const e = guia && guia.estado(); if (real && e && e.pos && e.pos.la) E.donde = { lat: e.pos.la, lng: e.pos.lo, t: Date.now() }; guia = null; E.guiando = false; abierta = null; quietoFondo(false); if (!sigue) atras1(); pintar(); }, // si sigue a la maleta, el gesto de volver ya tiene de dónde devolverse
   });
 }
 
@@ -325,6 +329,7 @@ const HAZ = {
   nota: b => pedirNota(buscarParada(b.dataset.id)), notadir: () => { const h = ultima[hallado]; if (!h) return; const p = paradaDe(h); p.lat = h.lat; p.lng = h.lng; delete p.clat; delete p.clng; p.pk = []; pedirNota(p); }, memoria: b => { const z = E.zona.find(x => x.id === b.dataset.id); if (z) pedirNota({ nom: z.nom, dir: z.dir, lat: z.la, lng: z.lo, pk: [] }); },
   guardanota: () => { guardarZona(notaDe, { nota: $('#tnota').value.trim().replace(/\s+/g, ' ') }); finHoja(); }, olvidapunto: () => { guardarZona(notaDe, { lat: 0, lng: 0 }); finHoja(); }, olvida: () => { guardarZona(notaDe, { nota: '', lat: 0, lng: 0 }); finHoja(); }, cierrahoja: finHoja,
   tema: b => { LS.set('tema', b.dataset.v); window.ponerTema(); presionar(b); }, modo: b => { modo = b.dataset.v; LS.set('modo', modo); presionar(b); },
+  salidaaqui: b => { b.setAttribute('aria-busy', true); b.lastElementChild.textContent = 'Buscando el GPS…'; ubicacion().then(q => { const t = !q ? 'Todavía no tengo tu ubicación. Revisa que Safari tenga permiso y vuelve a tocar.' : q.ac > 60 ? `El GPS está impreciso, con unos ${Math.round(q.ac)} metros de error. Sal a un lugar abierto y vuelve a tocar.` : ''; if (!t) { ponerSalida(q); E.cambio(); } pintarSalida(t); }); }, salidaquita: () => { quitarSalida(); E.cambio(); pintarSalida(); },
   copia: () => { const f = new File([JSON.stringify({ zona: E.zona })], 'memoria-zona-sur.json', { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => { }); else { const x = document.createElement('a'); x.href = URL.createObjectURL(f); x.download = f.name; x.click(); } },
   traer: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { let t; try { const n = unirZona(JSON.parse(await i.files[0].text()).zona); t = n ? 'Listo: ' + plural(n, 'dirección recuperada', 'direcciones recuperadas') + '.' : 'Esa copia no trae nada nuevo.'; } catch { t = 'Ese archivo no es una copia de tu memoria.'; } finHoja(); avisar(t); }; i.click(); },
 };
